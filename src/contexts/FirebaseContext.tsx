@@ -21,7 +21,16 @@ import {
   serverTimestamp,
   Timestamp,
 } from 'firebase/firestore';
-import { auth, db, googleProvider, gmailReadProvider, handleFirestoreError, OperationType } from '../firebase';
+import {
+  auth,
+  db,
+  googleProvider,
+  gmailSenderAuth,
+  gmailSendProvider,
+  gmailReadProvider,
+  handleFirestoreError,
+  OperationType,
+} from '../firebase';
 import {
   Lead,
   LeadStatus,
@@ -104,9 +113,11 @@ interface FirebaseContextValue {
   senderProfile: SenderProfile;
   hasGmailAccess: boolean;
   hasGmailReadAccess: boolean;
+  gmailSenderEmail: string | null;
   signInWithGoogle: () => Promise<void>;
   connectGmailAccess: () => Promise<string | null>;
   connectGmailReadAccess: () => Promise<string | null>;
+  disconnectGmailSender: () => Promise<void>;
   sendEmailViaGmail: (params: {
     to: string;
     subject: string;
@@ -761,6 +772,7 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const [authError, setAuthError] = useState<string | null>(null);
   const [gmailAccessToken, setGmailAccessToken] = useState<string | null>(null);
   const [gmailReadAccessToken, setGmailReadAccessToken] = useState<string | null>(null);
+  const [gmailSenderEmail, setGmailSenderEmail] = useState<string | null>(null);
   const [syncDiagnostics, setSyncDiagnostics] = useState<SyncDiagnostics>(() => {
     const initialLocal = readStoredLeads(LOCAL_LEADS_KEY);
     return {
@@ -1806,8 +1818,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       const result = await signInWithPopup(auth, googleProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (credential?.accessToken) {
+      if (credential?.accessToken && !gmailAccessToken) {
         setGmailAccessToken(credential.accessToken);
+        setGmailSenderEmail(result.user?.email || null);
       }
     } catch (error: any) {
       const code = error?.code || '';
@@ -1838,11 +1851,16 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const connectGmailAccess = async (): Promise<string | null> => {
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
+      const result = await signInWithPopup(gmailSenderAuth, gmailSendProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken || null;
+      const email = result.user?.email || null;
       if (token) {
         setGmailAccessToken(token);
+        if (email && gmailSenderEmail && email.toLowerCase() !== gmailSenderEmail.toLowerCase()) {
+          setGmailReadAccessToken(null);
+        }
+        setGmailSenderEmail(email);
       }
       return token;
     } catch (error: any) {
@@ -1852,6 +1870,17 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       }
       setAuthError('Could not connect Gmail permission. Please allow popups and try again.');
       return null;
+    }
+  };
+
+  const disconnectGmailSender = async (): Promise<void> => {
+    setGmailAccessToken(null);
+    setGmailReadAccessToken(null);
+    setGmailSenderEmail(null);
+    try {
+      await signOut(gmailSenderAuth);
+    } catch {
+      // ignore secondary sign-out errors
     }
   };
 
@@ -1886,9 +1915,14 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
       return `=?UTF-8?B?${utf8ToBase64(clean)}?=`;
     };
 
+    const replyToClean = (params.replyTo || '').trim();
+    const includeReplyTo =
+      Boolean(replyToClean) &&
+      (!gmailSenderEmail || replyToClean.toLowerCase() !== gmailSenderEmail.toLowerCase());
+
     const rawLines = [
       `To: ${toAddress}`,
-      params.replyTo ? `Reply-To: ${params.replyTo.trim()}` : null,
+      includeReplyTo ? `Reply-To: ${replyToClean}` : null,
       `Subject: ${encodeHeaderValue(params.subject || 'QuickBooks question')}`,
       'MIME-Version: 1.0',
       'Content-Type: text/plain; charset="UTF-8"',
@@ -1927,12 +1961,14 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const connectGmailReadAccess = async (): Promise<string | null> => {
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, gmailReadProvider);
+      const result = await signInWithPopup(gmailSenderAuth, gmailReadProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken || null;
+      const email = result.user?.email || null;
       if (token) {
         setGmailAccessToken(token);
         setGmailReadAccessToken(token);
+        setGmailSenderEmail(email);
       }
       return token;
     } catch (error: any) {
@@ -2095,6 +2131,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     try {
       setGmailAccessToken(null);
       setGmailReadAccessToken(null);
+      setGmailSenderEmail(null);
+      await signOut(gmailSenderAuth).catch(() => {});
       await signOut(auth);
       profileEnsuredUidRef.current = null;
       templatesLoadedRef.current = false;
@@ -3248,9 +3286,11 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         senderProfile,
         hasGmailAccess: Boolean(gmailAccessToken),
         hasGmailReadAccess: Boolean(gmailReadAccessToken),
+        gmailSenderEmail,
         signInWithGoogle,
         connectGmailAccess,
         connectGmailReadAccess,
+        disconnectGmailSender,
         sendEmailViaGmail,
         checkGmailDeliveryReport,
         signOutUser,

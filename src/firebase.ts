@@ -1,5 +1,5 @@
 import { initializeApp } from 'firebase/app';
-import { getAuth, GoogleAuthProvider } from 'firebase/auth';
+import { getAuth, GoogleAuthProvider, setPersistence, inMemoryPersistence } from 'firebase/auth';
 import { initializeFirestore, doc, getDocFromServer } from 'firebase/firestore';
 import firebaseConfig from '../firebase-applet-config.json';
 
@@ -14,6 +14,19 @@ export const googleProvider = new GoogleAuthProvider();
 googleProvider.addScope('https://www.googleapis.com/auth/gmail.send');
 
 googleProvider.setCustomParameters({
+  prompt: 'select_account',
+});
+
+// Secondary isolated Firebase Auth instance for connecting/switching the Gmail
+// sending & delivery-report account without ever changing primary `auth.currentUser`
+// or disconnecting Firestore cloud sync.
+const gmailSenderApp = initializeApp(firebaseConfig, 'gmail-sender');
+export const gmailSenderAuth = getAuth(gmailSenderApp);
+setPersistence(gmailSenderAuth, inMemoryPersistence).catch(() => {});
+
+export const gmailSendProvider = new GoogleAuthProvider();
+gmailSendProvider.addScope('https://www.googleapis.com/auth/gmail.send');
+gmailSendProvider.setCustomParameters({
   prompt: 'select_account',
 });
 

@@ -41,7 +41,9 @@ interface JobDescriptionEmailerProps {
   senderProfile: SenderProfile;
   onOpenSenderSettings: () => void;
   hasGmailAccess?: boolean;
+  gmailSenderEmail?: string | null;
   onConnectGmail?: () => Promise<string | null>;
+  onDisconnectGmailSender?: () => Promise<void>;
   onSendEmailViaGmail?: (params: {
     to: string;
     subject: string;
@@ -67,7 +69,9 @@ export default function JobDescriptionEmailer({
   senderProfile,
   onOpenSenderSettings,
   hasGmailAccess = false,
+  gmailSenderEmail = null,
   onConnectGmail,
+  onDisconnectGmailSender,
   onSendEmailViaGmail,
 }: JobDescriptionEmailerProps) {
   const [jobDescription, setJobDescription] = useState("");
@@ -713,6 +717,37 @@ export default function JobDescriptionEmailer({
               </button>
             </div>
             <form onSubmit={handleConfirmSendGmail} className="p-5 space-y-3 overflow-y-auto">
+              <div className="bg-slate-50 border border-slate-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2 text-xs">
+                <span className="text-slate-700 truncate">
+                  {hasGmailAccess ? (
+                    <>
+                      Sending from: <strong className="text-slate-900">{gmailSenderEmail || "Connected Gmail"}</strong>
+                    </>
+                  ) : (
+                    "Pick any Gmail account to send from. Your saved workspace login stays unchanged."
+                  )}
+                </span>
+                <div className="flex items-center gap-2 shrink-0">
+                  {onConnectGmail && (
+                    <button
+                      type="button"
+                      onClick={() => void onConnectGmail()}
+                      className="text-indigo-700 hover:underline font-semibold cursor-pointer"
+                    >
+                      {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
+                    </button>
+                  )}
+                  {hasGmailAccess && onDisconnectGmailSender && (
+                    <button
+                      type="button"
+                      onClick={() => void onDisconnectGmailSender()}
+                      className="text-slate-600 hover:text-rose-700 font-medium cursor-pointer"
+                    >
+                      Disconnect
+                    </button>
+                  )}
+                </div>
+              </div>
               <div className="space-y-1">
                 <label className="text-xs font-semibold text-slate-700 block">To *</label>
                 <input

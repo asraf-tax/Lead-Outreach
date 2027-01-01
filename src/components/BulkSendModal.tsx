@@ -33,6 +33,7 @@ interface BulkSendModalProps {
   senderProfile: SenderProfile;
   selectedTemplate: Template;
   hasGmailAccess: boolean;
+  gmailSenderEmail?: string | null;
   onConnectGmail?: () => Promise<string | null>;
   onSendEmailViaGmail: (params: {
     to: string;
@@ -55,6 +56,7 @@ export default function BulkSendModal({
   senderProfile,
   selectedTemplate,
   hasGmailAccess,
+  gmailSenderEmail = null,
   onConnectGmail,
   onSendEmailViaGmail,
   onSaveActivity,
@@ -792,11 +794,26 @@ export default function BulkSendModal({
 
         {/* Footer Actions */}
         <div className="px-4 sm:px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2 shrink-0">
-          <p className="text-xs font-medium text-slate-600 tabular-nums">
-            <strong className="text-slate-900">{selectedIds.length}</strong> selected ·{" "}
-            <span>{delaySeconds}s safe gap</span>
-            {!hasGmailAccess && (
-              <span className="text-amber-700 ml-2">· Gmail will ask to connect</span>
+          <p className="text-xs font-medium text-slate-600 tabular-nums flex flex-wrap items-center gap-x-2 gap-y-1">
+            <span>
+              <strong className="text-slate-900">{selectedIds.length}</strong> selected ·{" "}
+              <span>{delaySeconds}s safe gap</span>
+            </span>
+            {!hasGmailAccess ? (
+              <span className="text-amber-700">· Gmail will ask to connect</span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 text-emerald-800">
+                · From: <strong>{gmailSenderEmail || "Connected Gmail"}</strong>
+                {onConnectGmail && !isSending && (
+                  <button
+                    type="button"
+                    onClick={() => void onConnectGmail()}
+                    className="text-indigo-700 hover:underline font-semibold cursor-pointer"
+                  >
+                    Switch
+                  </button>
+                )}
+              </span>
             )}
           </p>
 

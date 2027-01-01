@@ -96,8 +96,10 @@ interface OutreachCampaignsProps {
   onOpenSenderSettings: () => void;
   hasGmailAccess?: boolean;
   hasGmailReadAccess?: boolean;
+  gmailSenderEmail?: string | null;
   onConnectGmail?: () => Promise<string | null>;
   onConnectGmailRead?: () => Promise<string | null>;
+  onDisconnectGmailSender?: () => Promise<void>;
   onSendEmailViaGmail?: (params: {
     to: string;
     subject: string;
@@ -147,8 +149,10 @@ function OutreachCampaigns({
   onOpenSenderSettings,
   hasGmailAccess = false,
   hasGmailReadAccess = false,
+  gmailSenderEmail = null,
   onConnectGmail,
   onConnectGmailRead,
+  onDisconnectGmailSender,
   onSendEmailViaGmail,
   onCheckGmailDeliveryReport,
   agentControllerRef,
@@ -2015,6 +2019,26 @@ function OutreachCampaigns({
                     )}
                     {checkingDelivery ? "Checking Gmail..." : "Check Delivery & Replies"}
                   </button>
+                )}
+                {onConnectGmailRead && (
+                  <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg py-1 px-2.5 text-[11px] text-slate-700">
+                    <span className="truncate max-w-[170px]" title={gmailSenderEmail || "No Gmail sender connected"}>
+                      {gmailSenderEmail ? (
+                        <>
+                          Gmail: <strong className="text-slate-900">{gmailSenderEmail}</strong>
+                        </>
+                      ) : (
+                        "Gmail: Not connected"
+                      )}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void onConnectGmailRead()}
+                      className="text-indigo-700 hover:underline font-semibold cursor-pointer whitespace-nowrap"
+                    >
+                      {gmailSenderEmail ? "Switch" : "Connect"}
+                    </button>
+                  </div>
                 )}
                 {dueFollowupStats.due3Leads.length > 0 && (
                   <button
@@ -3969,10 +3993,39 @@ function OutreachCampaigns({
             </div>
 
             <div className="p-5 space-y-3 overflow-y-auto text-xs">
-              {!hasGmailAccess && onConnectGmail && (
+              {hasGmailAccess ? (
+                <div className="bg-emerald-50 border border-emerald-200 rounded-lg px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-emerald-950 font-medium truncate">
+                    Sending from: <strong>{gmailSenderEmail || "Connected Gmail"}</strong>
+                  </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    {onConnectGmail && (
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const tok = await onConnectGmail();
+                          if (tok) setSendConfirmError(null);
+                        }}
+                        className="text-indigo-700 hover:underline font-semibold cursor-pointer"
+                      >
+                        Switch Gmail
+                      </button>
+                    )}
+                    {onDisconnectGmailSender && (
+                      <button
+                        type="button"
+                        onClick={() => void onDisconnectGmailSender()}
+                        className="text-slate-600 hover:text-rose-700 font-medium cursor-pointer"
+                      >
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
+                </div>
+              ) : onConnectGmail ? (
                 <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
                   <p className="text-indigo-950 leading-relaxed">
-                    Connect your Google account with Gmail sending permission once to send directly from inside the app.
+                    Connect any Gmail account for sending only. Your saved leads and workspace login stay untouched.
                   </p>
                   <button
                     type="button"
@@ -3993,7 +4046,7 @@ function OutreachCampaigns({
                     Connect Gmail
                   </button>
                 </div>
-              )}
+              ) : null}
 
               {sendConfirmError && (
                 <div className="bg-rose-50 border border-rose-200 rounded-lg px-3 py-2 text-rose-800 font-medium">
@@ -4100,6 +4153,7 @@ function OutreachCampaigns({
           senderProfile={senderProfile}
           selectedTemplate={selectedTemplate}
           hasGmailAccess={hasGmailAccess}
+          gmailSenderEmail={gmailSenderEmail}
           onConnectGmail={onConnectGmail}
           onSendEmailViaGmail={onSendEmailViaGmail}
           onSaveActivity={onSaveActivity}

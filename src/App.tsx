@@ -76,9 +76,11 @@ export default function App() {
     senderProfile,
     hasGmailAccess,
     hasGmailReadAccess,
+    gmailSenderEmail,
     signInWithGoogle,
     connectGmailAccess,
     connectGmailReadAccess,
+    disconnectGmailSender,
     sendEmailViaGmail,
     checkGmailDeliveryReport,
     signOutUser,
@@ -1162,8 +1164,10 @@ export default function App() {
                   onOpenSenderSettings={handleOpenSenderSettings}
                   hasGmailAccess={hasGmailAccess}
                   hasGmailReadAccess={hasGmailReadAccess}
+                  gmailSenderEmail={gmailSenderEmail}
                   onConnectGmail={connectGmailAccess}
                   onConnectGmailRead={connectGmailReadAccess}
+                  onDisconnectGmailSender={disconnectGmailSender}
                   onSendEmailViaGmail={sendEmailViaGmail}
                   onCheckGmailDeliveryReport={checkGmailDeliveryReport}
                   agentControllerRef={agentControllerRef}
@@ -1177,7 +1181,9 @@ export default function App() {
                   senderProfile={senderProfile}
                   onOpenSenderSettings={handleOpenSenderSettings}
                   hasGmailAccess={hasGmailAccess}
+                  gmailSenderEmail={gmailSenderEmail}
                   onConnectGmail={connectGmailAccess}
+                  onDisconnectGmailSender={disconnectGmailSender}
                   onSendEmailViaGmail={sendEmailViaGmail}
                 />
               </KeepAliveTabPanel>
