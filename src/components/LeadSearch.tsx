@@ -455,10 +455,10 @@ function LeadSearch({
       ) {
         setSpecialty(ConstructionSpecialty.RESTAURANTS);
       }
-      setServiceFocus(ServiceOffering.SALES_TAX);
+      setServiceFocus(ServiceOffering.POS_ECOM_SYNC);
     } else if (nextSource === "immirail" || nextSource === "ailalawyer") {
       setSpecialty(ConstructionSpecialty.LAW_FIRM);
-      setServiceFocus(ServiceOffering.BOOKKEEPING);
+      setServiceFocus(ServiceOffering.TRUST_IOLTA_ESCROW);
     } else if (nextSource === "zillow" || nextSource === "coldwell" || nextSource === "realtor") {
       if (
         specialty !== ConstructionSpecialty.REAL_ESTATE &&
@@ -467,7 +467,7 @@ function LeadSearch({
       ) {
         setSpecialty(ConstructionSpecialty.REAL_ESTATE);
       }
-      setServiceFocus(ServiceOffering.BOOKKEEPING);
+      setServiceFocus(ServiceOffering.TRUST_IOLTA_ESCROW);
     } else if (nextSource === "houzz" || nextSource === "angi") {
       if (
         specialty === "All" ||
@@ -478,7 +478,7 @@ function LeadSearch({
       ) {
         setSpecialty(nextSource === "houzz" ? ConstructionSpecialty.ARCHITECTURE_DESIGN : ConstructionSpecialty.RENOVATION);
       }
-      setServiceFocus(ServiceOffering.FULL_SUITE);
+      setServiceFocus(ServiceOffering.CONSTRUCTION_JOB_COSTING);
     }
   };
 
@@ -1755,7 +1755,32 @@ function LeadSearch({
             </label>
             <select
               value={specialty}
-              onChange={(e) => setSpecialty(e.target.value)}
+              onChange={(e) => {
+                const next = e.target.value;
+                setSpecialty(next);
+                if (next === ConstructionSpecialty.CPA_ACCOUNTING) {
+                  setServiceFocus(ServiceOffering.CPA_CLIENT_SUPPORT);
+                } else if (
+                  next === ConstructionSpecialty.LAW_FIRM ||
+                  next === ConstructionSpecialty.REAL_ESTATE
+                ) {
+                  setServiceFocus(ServiceOffering.TRUST_IOLTA_ESCROW);
+                } else if (
+                  next === ConstructionSpecialty.RESTAURANTS ||
+                  next === ConstructionSpecialty.CATERING_BAKERY ||
+                  next === ConstructionSpecialty.RETAIL_ECOM
+                ) {
+                  setServiceFocus(ServiceOffering.POS_ECOM_SYNC);
+                } else if (
+                  next === ConstructionSpecialty.GENERAL_CONTRACTOR ||
+                  next === ConstructionSpecialty.RENOVATION ||
+                  next === ConstructionSpecialty.ROOFING ||
+                  next === ConstructionSpecialty.PLUMBING ||
+                  next === ConstructionSpecialty.ELECTRICAL
+                ) {
+                  setServiceFocus(ServiceOffering.CONSTRUCTION_JOB_COSTING);
+                }
+              }}
               className="w-full bg-slate-50 border border-slate-200 rounded-lg py-2.5 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:bg-white cursor-pointer"
             >
               <option value="All">All Local Businesses</option>

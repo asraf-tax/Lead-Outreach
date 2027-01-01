@@ -49,9 +49,14 @@ export enum ConstructionSpecialty {
 
 export enum ServiceOffering {
   BOOKKEEPING = 'Full-Service Monthly Bookkeeping (QBO / Xero)',
-  PAYROLL_TAX = 'Catch-Up & Clean-Up Bookkeeping (12–24 Months)',
-  US_BUSINESS_TAX = 'Construction Job Costing (Buildertrend / JobTread)',
-  SALES_TAX = 'POS, Square, Toast & A2X Reconciliation',
+  CATCHUP_CLEANUP = 'Catch-Up & Clean-Up Bookkeeping (Backlog)',
+  PAYROLL_TAX = 'Payroll & Payroll Tax Support (941 / W-2)',
+  US_TAX_PREP = 'US Business & Personal Tax Prep (Under EA)',
+  TAX_YEAR_END_1099 = 'Year-End Close, 1099-NEC & Tax-Ready Books',
+  CPA_CLIENT_SUPPORT = 'CPA / Tax Firm Client-File Support (Review-Ready)',
+  CONSTRUCTION_JOB_COSTING = 'Construction Job Costing (Buildertrend / JobTread)',
+  POS_ECOM_SYNC = 'POS, Square, Toast, Shopify & A2X Reconciliation',
+  TRUST_IOLTA_ESCROW = 'Law IOLTA & Real Estate Trust / Escrow',
   FULL_SUITE = 'Full-Cycle Bookkeeping, A/P, A/R & Reporting',
 }
 

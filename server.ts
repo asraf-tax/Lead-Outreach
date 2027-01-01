@@ -156,11 +156,51 @@ function getMapsApiKey(): string {
 function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
   const focus = serviceFocus.toLowerCase();
 
-  if (focus.includes("catch-up") || focus.includes("clean-up") || focus.includes("cleanup")) {
+  if (focus.includes("catch-up") || focus.includes("clean-up") || focus.includes("cleanup") || focus.includes("backlog")) {
     return [
-      "12–24+ months of uncategorized transactions and unreconciled bank/credit card feeds in QuickBooks",
+      "12-24+ months of uncategorized transactions and unreconciled bank/credit card feeds in QuickBooks",
       "Duplicate income deposits, messy chart of accounts, and distorted P&L / Balance Sheet reports",
       "Bringing historical books fully reconciled and audit-ready in weeks rather than months",
+    ];
+  }
+
+  if (focus.includes("client-file") || focus.includes("cpa / tax firm")) {
+    return [
+      "Supporting your firm's client files only (not your firm's internal books) during busy periods",
+      "Monthly client bookkeeping, reconciliations, and client payroll / payroll tax support",
+      "Filling out tax forms from provided client documents for your firm's review (no direct filing)",
+    ];
+  }
+
+  if (focus.includes("payroll")) {
+    return [
+      "Keeping employee pay runs, deductions, and payroll tax liabilities aligned inside QuickBooks",
+      "Quarterly 941 / state payroll tax reconciliations and year-end W-2 readiness",
+      "Matching net payroll bank drafts and tax payments cleanly without misclassified wages",
+    ];
+  }
+
+  if (focus.includes("1099") || focus.includes("year-end")) {
+    return [
+      "Tracking W-9 collection and coding contractor payments cleanly for the 2026 $2,000 1099-NEC threshold",
+      "Closing out bank, card, and loan reconciliations ahead of the Feb 1 deadline",
+      "Delivering clean tax-ready P&L and Balance Sheet packets without last-minute scramble",
+    ];
+  }
+
+  if (focus.includes("tax prep") || focus.includes("under ea")) {
+    return [
+      "Preparing US business and personal tax returns from provided documents with US tax firm experience, working under an EA",
+      "Cleaning up underlying QuickBooks / Xero books so numbers tie out before tax form preparation",
+      "Coordinating bookkeeping, payroll, and tax-ready documentation under one steady workflow",
+    ];
+  }
+
+  if (focus.includes("iolta") || focus.includes("trust") || focus.includes("escrow")) {
+    return [
+      "Reconciling client trust, IOLTA, or escrow accounts cleanly against operating bank balances",
+      "Separating client retainers, security deposits, and advances from earned firm income",
+      "Resolving overdue escrow journal entries and delivering clean monthly partner/owner statements",
     ];
   }
 
@@ -172,7 +212,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
     ];
   }
 
-  if (focus.includes("pos") || focus.includes("square") || focus.includes("toast") || focus.includes("a2x")) {
+  if (focus.includes("pos") || focus.includes("square") || focus.includes("toast") || focus.includes("shopify") || focus.includes("a2x")) {
     return [
       "Daily Square, Toast, Clover, or Shopify deposits not matching net bank payouts in QuickBooks",
       "Reconciling merchant processing fees, refunds, tips, and third-party app payouts cleanly via A2X",
