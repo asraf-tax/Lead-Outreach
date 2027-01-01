@@ -697,6 +697,43 @@ function LeadSearch({
       });
   };
 
+  const isStaticHost = () =>
+    typeof window !== "undefined" &&
+    window.location.hostname.toLowerCase().endsWith("github.io");
+
+  const readJsonResponse = async <T = any>(
+    response: Response,
+    featureName: string
+  ): Promise<T> => {
+    const contentType = (response.headers.get("content-type") || "").toLowerCase();
+    const rawText = await response.text();
+    const trimmed = rawText.trim();
+    const looksLikeHtml =
+      contentType.includes("text/html") ||
+      trimmed.startsWith("<!DOCTYPE") ||
+      trimmed.startsWith("<!doctype") ||
+      trimmed.startsWith("<html");
+
+    if (looksLikeHtml || !trimmed) {
+      if (isStaticHost()) {
+        throw new Error(
+          `${featureName} needs the backend server, which is not available on GitHub Pages. Open the main app link to search or enrich leads; once saved, they sync here automatically.`
+        );
+      }
+      throw new Error(
+        `${featureName} server returned an unexpected page (HTTP ${response.status}). Please wait a few seconds and try again.`
+      );
+    }
+
+    try {
+      return JSON.parse(trimmed) as T;
+    } catch {
+      throw new Error(
+        `${featureName} received an invalid response (HTTP ${response.status}). Please try again in a moment.`
+      );
+    }
+  };
+
   const fetchSearchZone = async (params: {
     pageToken?: string;
     locationBias?: { lat: number; lng: number };
@@ -729,7 +766,7 @@ function LeadSearch({
         bookkeepingSystem,
       }),
     });
-    const data = await response.json();
+    const data = await readJsonResponse(response, "Live Maps Search");
     return { response, data };
   };
 
@@ -777,7 +814,7 @@ function LeadSearch({
           body: JSON.stringify({ leads: chunk, mode }),
         });
         if (resp.ok) {
-          const data = await resp.json();
+          const data = await readJsonResponse(resp, "Lead Enrichment");
           if (data.aiQuotaLimited) {
             anyQuotaLimited = true;
             if (data.quotaMessage) setQuotaFallbackNotice(data.quotaMessage);
@@ -1312,7 +1349,7 @@ function LeadSearch({
           }
           return;
         } catch (sdkErr: any) {
-          setErrorMsg(sdkErr?.message || errMessage);
+          setErrorMsg(isStaticHost() ? errMessage : (sdkErr?.message || errMessage));
           return;
         }
       }
@@ -1598,7 +1635,7 @@ function LeadSearch({
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ lead }),
       });
-      const data = await resp.json();
+      const data = await readJsonResponse(resp, "Lead Enrichment");
       if (resp.ok) {
         const enrichedLead: Lead = {
           ...lead,
@@ -1657,9 +1694,13 @@ function LeadSearch({
           setTimeout(() => setBulkNotice(null), 5000);
         }
       }
-    } catch {
-      setBulkNotice("Could not reach enrichment service right now. Please try again.");
-      setTimeout(() => setBulkNotice(null), 4000);
+    } catch (err: any) {
+      setBulkNotice(
+        err?.message && err.message.includes("GitHub Pages")
+          ? err.message
+          : "Could not reach enrichment service right now. Please try again."
+      );
+      setTimeout(() => setBulkNotice(null), 6000);
     } finally {
       setEnrichingIds((prev) => ({ ...prev, [lead.id]: false }));
     }

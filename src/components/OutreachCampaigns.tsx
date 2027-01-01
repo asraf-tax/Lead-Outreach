@@ -12,6 +12,7 @@ import {
   analyzeEmailDeliverability,
   formatSubjectAndBody,
   optimizeDraftForInbox,
+  isLikelyCorruptedEmail,
   parseSubjectAndBody,
   stripAiDashesAndTone,
 } from "../utils/deliverability";
@@ -1282,8 +1283,9 @@ function OutreachCampaigns({
   const handleConfirmDirectGmailSend = async () => {
     if (!pendingSendConfirm || !onSendEmailViaGmail) return;
     const toClean = pendingSendConfirm.toEmail.trim();
-    if (!toClean || !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(toClean)) {
-      setSendConfirmError("Please enter a valid recipient email address.");
+    const emailValidationError = isLikelyCorruptedEmail(toClean);
+    if (emailValidationError) {
+      setSendConfirmError(emailValidationError);
       return;
     }
     if (!pendingSendConfirm.subject.trim() || !pendingSendConfirm.body.trim()) {
@@ -1885,8 +1887,8 @@ function OutreachCampaigns({
             context: "Send tight 3-bullet summary + 1 matched case study + portfolio link + low-friction call link.",
             subject: `${fName} · QuickBooks Online Portfolio & Case Study for ${comp}`,
             body: target && isCpaOrTaxFirm(target)
-              ? `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview of how I support ${comp}'s client files (not your firm's own books):\n\n- Client monthly bookkeeping & reconciliations in ${sysName} (or Xero)\n- Client payroll & payroll tax support\n- Tax return preparation by filling out forms from provided documents for your firm's review (I do not file returns directly)\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA).\n\nPortfolio: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${fName}`
-              : `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview for ${comp}:\n\n- Monthly bank, credit card & POS reconciliations in ${sysName} (or Xero)\n- Weekly A/P, A/R aging & vendor bill tracking\n- 2-3 week catch-up cleanups when months fall behind\n- Payroll, payroll tax, and US personal & business tax return prep from your documents (US tax firm experience, currently working under an EA)\n\n${proofLine}\n\nYou can view work samples here: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${fName}`,
+              ? `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview of how I support ${comp}'s client files (not your firm's own books):\n\n- Client monthly bookkeeping & reconciliations in ${sysName} (or Xero)\n- Client payroll & payroll tax support (941, 940, W-2, 1099-NEC)\n- Tax return prep by filling out Forms 1040, 1065, 1120, and 1120-S from provided documents for your firm's review (I do not file returns directly)\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA).\n\nPortfolio: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${fName}`
+              : `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview for ${comp}:\n\n- Monthly bank, credit card & POS reconciliations in ${sysName} (or Xero)\n- Weekly A/P, A/R aging & vendor bill tracking\n- 2-3 week catch-up cleanups when months fall behind\n- Payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, Schedule C, 1065, 1120, 1120-S) from your documents (US tax firm experience, currently working under an EA)\n\n${proofLine}\n\nYou can view work samples here: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${fName}`,
           },
           {
             id: "obj_busy_later",

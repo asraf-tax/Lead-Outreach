@@ -359,7 +359,7 @@ Best,
 
 I'm {senderName}, a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent (EA).
 
-I'm reaching out to support your clients' files only, not your firm's own books. I can help with client bookkeeping and reconciliations, client payroll and payroll tax support, and filling out tax forms from the documents you provide for your firm's review (I do not file returns directly).
+I'm reaching out to support your clients' files only, not your firm's own books. I can help with client bookkeeping and reconciliations, client payroll and payroll tax support (941, 940, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from the documents you provide for your firm's review (I do not file returns directly).
 
 How do you normally handle client consent and data security for remote support? Would a small paid trial on one client file at {companyName} be useful?
 
@@ -367,11 +367,11 @@ Best,
 {senderName}
 {senderTitle} | {firmName}
 {senderEmail}`,
-    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax, and filling out tax forms from provided docs for your review (not direct filing). Open to a small paid trial on one client file?`,
+    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for your review (not direct filing). Open to a small paid trial on one client file?`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,
     serviceFocus: ServiceOffering.CPA_CLIENT_SUPPORT,
     isDefault: true,
-    description: "Sub-contract pitch strictly for CPA/tax firms' client files: bookkeeping, payroll/payroll tax, and tax form prep from provided docs under EA experience (no direct filing)."
+    description: "Sub-contract pitch strictly for CPA/tax firms' client files: bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and Forms 1040, 1065, 1120, 1120-S prep for review (no direct filing)."
   },
   {
     id: "temp_cpa_referral_partner",
@@ -381,7 +381,7 @@ Best,
 
 Do any of your clients at {companyName} send over messy QuickBooks files, payroll questions, or incomplete documents right when tax season gets busy?
 
-I have US tax firm experience and currently work under an Enrolled Agent (EA). I handle monthly client bookkeeping, reconciliations, payroll and payroll tax support, and tax form preparation from provided documents while all final review and direct tax filing stay with your firm.
+I have US tax firm experience and currently work under an Enrolled Agent (EA). I handle monthly client bookkeeping, reconciliations, payroll and payroll tax support (941, 940, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from provided documents while all final review and direct tax filing stay with your firm.
 
 Open to a quick 10-minute chat to see if overflow support or a referral partnership makes sense this season?
 
@@ -389,7 +389,7 @@ Best,
 {senderName}
 {senderTitle} | {firmName}
 {senderEmail}`,
-    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience. I handle clients' monthly bookkeeping, payroll/payroll tax, and tax form prep from provided docs while final review and filing stay with your firm. Happy to connect.`,
+    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience. I handle clients' monthly bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and Forms 1040, 1065, 1120, 1120-S prep from provided docs while final review and filing stay with your firm. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,
     serviceFocus: ServiceOffering.CPA_CLIENT_SUPPORT,
     isDefault: true,
@@ -403,7 +403,7 @@ Best,
 
 Quick reminder ahead of the February 1, 2027 filing deadline: for 2026 payments, the federal 1099-NEC reporting threshold moved from $600 to $2,000.
 
-I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' vendor coding in {bookkeepingSystem}, client bookkeeping, payroll and payroll tax support, and preparing tax forms from provided documents for your review (I do not file returns directly).
+I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' vendor coding in {bookkeepingSystem}, client bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).
 
 Would a quick check of your client vendor tracking at {companyName} be helpful before the deadline?
 
@@ -411,7 +411,7 @@ Best,
 {senderName}
 {senderTitle} | {firmName}
 {senderEmail}`,
-    linkedinMessage: `Hi {ownerName}, ahead of the Feb 1, 2027 1099-NEC deadline, the 2026 threshold moved from $600 to $2,000. Working under an EA, I help firms with their clients' QBO coding, payroll/payroll tax, and tax form prep for review. Happy to connect.`,
+    linkedinMessage: `Hi {ownerName}, ahead of the Feb 1, 2027 1099-NEC deadline, the 2026 threshold moved from $600 to $2,000. Working under an EA, I help firms with their clients' QBO coding, payroll (941/W-2), and Forms 1040, 1065, 1120, 1120-S prep for review. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,
     serviceFocus: ServiceOffering.TAX_YEAR_END_1099,
     isDefault: true,

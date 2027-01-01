@@ -48,6 +48,7 @@ export enum ConstructionSpecialty {
 }
 
 export enum ServiceOffering {
+  ALL_SERVICES = 'All Services (Bookkeeping, Cleanup, Payroll, Tax Prep & More)',
   BOOKKEEPING = 'Full-Service Monthly Bookkeeping (QBO / Xero)',
   CATCHUP_CLEANUP = 'Catch-Up & Clean-Up Bookkeeping (Backlog)',
   PAYROLL_TAX = 'Payroll & Payroll Tax Support (941 / W-2)',

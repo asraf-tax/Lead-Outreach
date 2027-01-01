@@ -2,7 +2,7 @@ import React, { useState, useMemo, useRef, useEffect } from "react";
 import { Lead, LeadStatus, OutreachActivity, SenderProfile, Template } from "../types";
 import { hasLeadEmail } from "../utils/leadIntel";
 import { buildUniqueShortEmail, isCpaOrTaxFirm } from "../utils/outreachChannels";
-import { formatSubjectAndBody, stripAiDashesAndTone } from "../utils/deliverability";
+import { formatSubjectAndBody, isLikelyCorruptedEmail, stripAiDashesAndTone } from "../utils/deliverability";
 import {
   X,
   Send,
@@ -332,6 +332,13 @@ export default function BulkSendModal({
       const cleanSub = stripAiDashesAndTone(emailObj.subject).trim();
       const cleanBody = stripAiDashesAndTone(emailObj.body).trim();
       const toEmail = String(lead.email || "").trim();
+      const emailErr = isLikelyCorruptedEmail(toEmail);
+      if (emailErr) {
+        failCount += 1;
+        setStatuses((prev) => ({ ...prev, [lead.id]: "failed" }));
+        setErrorsById((prev) => ({ ...prev, [lead.id]: emailErr }));
+        continue;
+      }
 
       setPreviewLeadId(lead.id);
       setStatuses((prev) => ({ ...prev, [lead.id]: "sending" }));

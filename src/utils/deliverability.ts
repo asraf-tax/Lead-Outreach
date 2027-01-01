@@ -123,6 +123,7 @@ export function stripAiDashesAndTone(input: string): string {
     // Replace numeric ranges like 2–3 or 14–18 with plain hyphen
     .replace(/(\d)\s*[\u2013\u2014]\s*(\d)/g, "$1-$2")
     // Replace word-to-word em/en dashes with comma or period cleanly
+    .replace(/\s*[\u2014\u2013]\s*\n/g, "\n")
     .replace(/\s*[\u2014\u2013]\s*/g, ", ")
     // Clean any awkward punctuation collisions created by dash removal
     .replace(/,\s*,+/g, ",")
@@ -131,7 +132,6 @@ export function stripAiDashesAndTone(input: string): string {
     .replace(/\.\s*,/g, ".")
     .replace(/:\s*,/g, ":")
     .replace(/,\s*\./g, ".")
-    .replace(/,\s*\n/g, "\n")
     .replace(/\n\s*,\s*/g, "\n")
     // Soften common robotic AI phrases into plain everyday English
     .replace(/\bhope this email finds you well[.,!]?\s*/gi, "")
@@ -393,7 +393,7 @@ export function optimizeDraftForInbox(emailDraft: string): string {
   );
 
   if (!hasOptOut && cleanBody.length > 40) {
-    const signoffMatch = cleanBody.match(/\n\s*(Best regards|Warm regards|Best|Warmly|Sincerely|Thanks),/i);
+    const signoffMatch = cleanBody.match(/\n\s*(Best regards|Warm regards|Best|Warmly|Regards|Sincerely|Thanks),/i);
     const optOutSentence =
       "If you already have this handled, no worries, just let me know and I won't follow up.";
     if (signoffMatch && typeof signoffMatch.index === "number") {
@@ -411,3 +411,19 @@ export function optimizeDraftForInbox(emailDraft: string): string {
   cleanBody = stripAiDashesAndTone(cleanBody).replace(/\n{3,}/g, "\n\n").trim();
   return formatSubjectAndBody(stripAiDashesAndTone(cleanSubject), cleanBody);
 }
+
+export function isLikelyCorruptedEmail(email: string): string | null {
+  const clean = (email || "").trim().toLowerCase();
+  if (!clean) return "Recipient email address is empty.";
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
+    return "Please enter a valid recipient email address.";
+  }
+  if (/^(?:www\d*\.|https?[:.]|ftp\.)/i.test(clean)) {
+    return `This address (${clean}) looks like a website URL scraped as an email, not a real mailbox. Please fix or skip it before sending.`;
+  }
+  if (/\.(png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot)$/i.test(clean)) {
+    return `This address (${clean}) looks like a file name, not a real email address.`;
+  }
+  return null;
+}
+

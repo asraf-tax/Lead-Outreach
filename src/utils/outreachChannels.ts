@@ -333,9 +333,12 @@ export function buildFreeChannelMessages(
   const pain = (
     lead.painPoints?.[0] || "keeping QuickBooks Online reconciled and monthly financials audit-ready"
   ).replace(/\.$/, "");
-  const cleanService = (
-    serviceFocus || "QuickBooks Online bookkeeping, catch-up cleanup, and monthly reconciliations"
-  ).toLowerCase();
+  const isAllServices = /^all services\b/i.test(serviceFocus || "");
+  const cleanService = isAllServices
+    ? "full-service QuickBooks Online / Xero bookkeeping, catch-up cleanup, reconciliations, job costing, POS/e-commerce sync, A/P & A/R, year-end 1099-NEC prep"
+    : (
+        serviceFocus || "QuickBooks Online bookkeeping, catch-up cleanup, and monthly reconciliations"
+      ).toLowerCase();
   const cleanIndustry = (lead.specialty || "local business").toLowerCase();
 
   const specLower = `${lead.specialty}`.toLowerCase();
@@ -363,7 +366,7 @@ export function buildFreeChannelMessages(
 
 I'm ${sName} with ${fName} (QuickBooks Online Advanced ProAdvisor). I have experience working with a US tax firm and currently work under an Enrolled Agent (EA).
 
-I'm not reaching out about ${lead.companyName}'s own books. I support CPA and tax firms with their clients' files: client bookkeeping and reconciliations, client payroll and payroll tax support, and tax return preparation by filling out forms from the documents you provide for your firm's review (I do not file returns directly).
+I'm not reaching out about ${lead.companyName}'s own books. I support CPA and tax firms with their clients' files: client bookkeeping and reconciliations, client payroll and payroll tax support (941, 940, W-2, 1099-NEC), and tax return preparation by filling out Forms 1040, 1065, 1120, and 1120-S from the documents you provide for your firm's review (I do not file returns directly).
 
 ${hasRealOwner ? `Would ${firstName} be open to a brief 10-minute chat or a small paid trial on one client file?` : `Could you forward this to a partner or share their best email?`}
 
@@ -373,7 +376,7 @@ Best,
 ${signatureLines}`
     : `${greeting}
 
-I'm ${sName} with ${fName} (QuickBooks Online Advanced ProAdvisor). I have experience working with a US tax firm and currently work under an Enrolled Agent (EA). We help ${cleanIndustry} businesses in ${lead.city} with ${cleanService}, payroll and payroll tax, and US personal and business tax return preparation from your documents.
+I'm ${sName} with ${fName} (QuickBooks Online Advanced ProAdvisor). I have experience working with a US tax firm and currently work under an Enrolled Agent (EA). We help ${cleanIndustry} businesses in ${lead.city} with ${cleanService}, payroll and payroll tax (941, W-2, 1099-NEC), and US personal and business tax return preparation (Forms 1040, 1065, 1120, 1120-S) from your documents.
 
 ${hasRealOwner ? `Would ${firstName} be open to a quick 10-minute chat on your ${lead.bookkeepingSystem || "QuickBooks Online"} setup, payroll, or upcoming tax prep?` : `Could you forward this to the owner or share their best email?`}
 
@@ -386,16 +389,16 @@ ${signatureLines}`;
   const displayPortfolioHost = portfolioUrl.replace(/^https?:\/\//i, "").replace(/\/+$/, "");
 
   const facebookDm = isCpa
-    ? `${casualGreeting}, quick note for ${lead.companyName} in ${lead.city}. I have US tax firm experience and currently work under an Enrolled Agent (EA). I help CPA and tax firms with their clients' bookkeeping, payroll/payroll tax support, and filling out tax forms from provided documents for your review (not direct filing). Open to a small paid trial? Portfolio: ${portfolioUrl}`
-    : `${casualGreeting}, love what you're doing at ${lead.companyName} in ${lead.city}. Quick question: do you handle your ${lead.bookkeepingSystem || "QuickBooks"} bookkeeping, payroll/payroll tax, and US personal/business tax prep in-house? I have US tax firm experience and currently work under an EA. Happy to share my portfolio (${portfolioUrl}) or a quick note if you share the owner's email.`;
+    ? `${casualGreeting}, quick note for ${lead.companyName} in ${lead.city}. I have US tax firm experience and currently work under an Enrolled Agent (EA). I help CPA and tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (not direct filing). Open to a small paid trial? Portfolio: ${portfolioUrl}`
+    : `${casualGreeting}, love what you're doing at ${lead.companyName} in ${lead.city}. Quick question: do you handle your ${lead.bookkeepingSystem || "QuickBooks"} bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S) in-house? I have US tax firm experience and currently work under an EA. Happy to share my portfolio (${portfolioUrl}) or a quick note if you share the owner's email.`;
 
   const instagramDm = isCpa
-    ? `${casualGreeting}, I'm ${firstSenderName}, a QBO ProAdvisor working under an EA with US tax firm experience. I help CPA and tax firms with their clients' bookkeeping, payroll/payroll tax, and tax form prep from provided docs for your review (${portfolioUrl}). What's the best email for a brief intro?`
-    : `${casualGreeting}, big fan of ${lead.companyName} in ${lead.city}. I'm ${firstSenderName}, a QBO ProAdvisor working under an EA with US tax firm experience. I help local ${cleanIndustry} owners with bookkeeping, payroll, payroll tax, and US personal & business tax prep (${portfolioUrl}). What's the best email for a brief intro?`;
+    ? `${casualGreeting}, I'm ${firstSenderName}, a QBO ProAdvisor working under an EA with US tax firm experience. I help CPA and tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2), and Forms 1040, 1065, 1120, 1120-S prep from provided docs for your review (${portfolioUrl}). What's the best email for a brief intro?`
+    : `${casualGreeting}, big fan of ${lead.companyName} in ${lead.city}. I'm ${firstSenderName}, a QBO ProAdvisor working under an EA with US tax firm experience. I help local ${cleanIndustry} owners with bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S) (${portfolioUrl}). What's the best email for a brief intro?`;
 
   const smsText = isCpa
-    ? `${casualGreeting}, this is ${sName} (${fName}). I work under an EA with US tax firm experience and support CPA firms with their clients' bookkeeping, payroll/payroll tax, and tax form prep from provided docs for your review (${portfolioUrl}). Open to a quick chat, or best email?`
-    : `${casualGreeting}, this is ${sName} (${fName}). I work under an EA with US tax firm experience and help ${cleanIndustry} owners in ${lead.city} with ${lead.bookkeepingSystem || "QuickBooks"} bookkeeping, payroll/payroll tax, and US personal & business tax prep (${portfolioUrl}). Open to a quick chat, or best email?`;
+    ? `${casualGreeting}, this is ${sName} (${fName}). I work under an EA with US tax firm experience and support CPA firms with their clients' bookkeeping, payroll/payroll tax (941/W-2), and Forms 1040, 1065, 1120, 1120-S prep for your review (${portfolioUrl}). Open to a quick chat, or best email?`
+    : `${casualGreeting}, this is ${sName} (${fName}). I work under an EA with US tax firm experience and help ${cleanIndustry} owners in ${lead.city} with ${lead.bookkeepingSystem || "QuickBooks"} bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S) (${portfolioUrl}). Open to a quick chat, or best email?`;
 
   const targetPerson = hasRealOwner ? firstName : isCpa ? "a partner or managing CPA" : "the owner or general manager";
   const callAndGatekeeperScript = isCpa
@@ -404,25 +407,25 @@ ${signatureLines}`;
 (Tip: Once they tell you the name & email, click Edit Contact and save it right into your pipeline.)
 
 --- SCENARIO B: Partner / Manager Answers (30-Sec Pitch) ---
-"Hi ${hasRealOwner ? firstName : "there"}, this is ${sName} with ${fName}. I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent. I support firms like ${lead.companyName} with their clients' files only: client bookkeeping, payroll and payroll tax support, and filling out tax forms from the documents you provide for your review. I don't file returns directly. Quick question: could your team use extra hands on overflow client files?"
+"Hi ${hasRealOwner ? firstName : "there"}, this is ${sName} with ${fName}. I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent. I support firms like ${lead.companyName} with their clients' files only: client bookkeeping, payroll and payroll tax support (941, 940, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from the documents you provide for your review. I don't file returns directly. Quick question: could your team use extra hands on overflow client files?"
 "I can send over my portfolio (${portfolioUrl}). What's your best email?"
 
 --- SCENARIO C: Voicemail (18-Sec Drop) ---
-"Hi ${targetPerson}, this is ${sName} with ${fName} calling for ${lead.companyName}. I work under an EA with US tax firm experience and help firms with their clients' bookkeeping, payroll/payroll tax, and tax form prep for review. Portfolio is at ${displayPortfolioHost} or reach me at ${sPhone || sEmail}. Have a great day."`
+"Hi ${targetPerson}, this is ${sName} with ${fName} calling for ${lead.companyName}. I work under an EA with US tax firm experience and help firms with their clients' bookkeeping, payroll/payroll tax (941/W-2), and Forms 1040, 1065, 1120, and 1120-S prep for review. Portfolio is at ${displayPortfolioHost} or reach me at ${sPhone || sEmail}. Have a great day."`
     : `--- SCENARIO A: Receptionist / Staff Answers (Get Owner Name & Email Free) ---
 "Hi, quick question. I'm ${sName} with ${fName}. I'm trying to get a brief bookkeeping, payroll, and tax prep note over to ${targetPerson}. What's the best email address for them, and who should I address it to?"
 (Tip: Once they tell you the name & email, click Edit Contact and save it right into your pipeline.)
 
 --- SCENARIO B: Owner / Manager Answers (30-Sec Pitch) ---
-"Hi ${hasRealOwner ? firstName : "there"}, this is ${sName} with ${fName}. I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent. I work with ${cleanIndustry} owners around ${lead.city} on ${cleanService}, payroll and payroll tax, and US personal and business tax return preparation from your documents. ${matchedProof} Quick question: are your monthly reconciliations, payroll filings, and tax prep handled smoothly, or taking up too much of your own time?"
+"Hi ${hasRealOwner ? firstName : "there"}, this is ${sName} with ${fName}. I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent. I work with ${cleanIndustry} owners around ${lead.city} on ${cleanService}, payroll and payroll tax (941, W-2, 1099-NEC), and US tax return preparation (Forms 1040, 1065, 1120, 1120-S) from your documents. ${matchedProof} Quick question: are your monthly reconciliations, payroll filings, and tax prep handled smoothly, or taking up too much of your own time?"
 "I can send over my portfolio (${portfolioUrl}). What's your best email?"
 
 --- SCENARIO C: Voicemail (18-Sec Drop) ---
-"Hi ${targetPerson}, this is ${sName} with ${fName} calling about ${lead.companyName}. I work under an EA with US tax firm experience and help local ${cleanIndustry} businesses in ${lead.city} with QuickBooks bookkeeping, payroll and payroll tax, plus US personal and business tax prep. Case studies are at ${displayPortfolioHost} or reach me at ${sPhone || sEmail}. Have a great day."`;
+"Hi ${targetPerson}, this is ${sName} with ${fName} calling about ${lead.companyName}. I work under an EA with US tax firm experience and help local ${cleanIndustry} businesses in ${lead.city} with QuickBooks bookkeeping, payroll and payroll tax (941/W-2), plus US tax prep (1040, 1065, 1120, 1120-S). Case studies are at ${displayPortfolioHost} or reach me at ${sPhone || sEmail}. Have a great day."`;
 
   const linkedinDraft = isCpa
-    ? `${casualGreeting}, saw ${lead.companyName} in ${lead.city} and wanted to connect. I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax, and filling out tax forms from provided docs for your review (${portfolioUrl}). Happy to connect.`
-    : `${casualGreeting}, saw ${lead.companyName} in ${lead.city} and wanted to connect. As a QBO Advanced ProAdvisor working under an EA with US tax firm experience, I help ${cleanIndustry} owners with monthly bookkeeping, payroll/payroll tax, and US personal & business tax prep (${portfolioUrl}${upworkUrl ? ` | Upwork: ${upworkUrl}` : ""}). Happy to connect.`;
+    ? `${casualGreeting}, saw ${lead.companyName} in ${lead.city} and wanted to connect. I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for your review (${portfolioUrl}). Happy to connect.`
+    : `${casualGreeting}, saw ${lead.companyName} in ${lead.city} and wanted to connect. As a QBO Advanced ProAdvisor working under an EA with US tax firm experience, I help ${cleanIndustry} owners with monthly bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S) (${portfolioUrl}${upworkUrl ? ` | Upwork: ${upworkUrl}` : ""}). Happy to connect.`;
 
   return {
     greeting,
@@ -529,13 +532,13 @@ export function buildUniqueShortEmail(
         ];
     const bodies = isCpa
       ? [
-          `${greeting}\n\nSending a quick follow up in case my last note got buried this week.\n\nTo clarify, I'm offering support for your clients' files only: client bookkeeping, payroll and payroll tax support, and filling out tax forms from provided documents for your review (I don't file returns directly). I have US tax firm experience and currently work under an EA.\n\nOpen to a small paid trial on one client file? If your team is already covered, just reply and I won't follow up.`,
-          `${greeting}\n\nJust following up on my earlier email for ${company}. If your team needs overflow help on client bookkeeping, payroll/payroll tax, or preparing tax forms from client documents for your review, I'd be glad to help under your process.\n\nNo pressure at all. If you're all set right now, just let me know.`,
+          `${greeting}\n\nSending a quick follow up in case my last note got buried this week.\n\nTo clarify, I'm offering support for your clients' files only: client bookkeeping, payroll and payroll tax (941, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (I don't file returns directly). I have US tax firm experience and currently work under an EA.\n\nOpen to a small paid trial on one client file? If your team is already covered, just reply and I won't follow up.`,
+          `${greeting}\n\nJust following up on my earlier email for ${company}. If your team needs overflow help on client bookkeeping, payroll/payroll tax (941/W-2), or preparing Forms 1040, 1065, 1120, and 1120-S from client documents for your review, I'd be glad to help under your process.\n\nNo pressure at all. If you're all set right now, just let me know.`,
         ]
       : [
-          `${greeting}\n\nSending a quick follow up in case my last note got buried this week.\n\nI work under an EA with US tax firm experience and help ${industry} owners in ${loc} keep ${system} tidy, plus handle payroll, payroll tax, and US personal and business tax return prep from your documents.\n\nOpen to a brief 10-minute chat this week?\n\nIf you're already covered, just reply and I won't follow up.`,
-          `${greeting}\n\nJust following up on my earlier email for ${company}. Alongside monthly ${system} bookkeeping, I also help owners with payroll, payroll tax, and US personal and business tax return preparation (backed by US tax firm experience and working under an EA).\n\nWorth a short look before month-end or tax season gets busy? If you're all set, no worries, just let me know.`,
-          `${greeting}\n\nWanted to briefly check back on ${company}. If clean monthly books, payroll/payroll tax, or US personal and business tax return prep are on your list this quarter, I'd be glad to help.\n\nNo pressure at all. If you already have someone handling it, just let me know and I won't follow up.`,
+          `${greeting}\n\nSending a quick follow up in case my last note got buried this week.\n\nI work under an EA with US tax firm experience and help ${industry} owners in ${loc} keep ${system} tidy, plus handle payroll and payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, 1065, 1120, 1120-S) from your documents.\n\nOpen to a brief 10-minute chat this week?\n\nIf you're already covered, just reply and I won't follow up.`,
+          `${greeting}\n\nJust following up on my earlier email for ${company}. Alongside monthly ${system} bookkeeping, I also help owners with payroll/payroll tax (941, W-2) and US personal and business tax return prep (1040, 1065, 1120, 1120-S), backed by US tax firm experience and working under an EA.\n\nWorth a short look before month-end or tax season gets busy? If you're all set, no worries, just let me know.`,
+          `${greeting}\n\nWanted to briefly check back on ${company}. If clean monthly books, payroll/payroll tax (941, W-2, 1099-NEC), or US tax return prep (Forms 1040, 1065, 1120, 1120-S) are on your list this quarter, I'd be glad to help.\n\nNo pressure at all. If you already have someone handling it, just let me know and I won't follow up.`,
         ];
     const closing = pickVariant(["Best,", "Thanks,", "Regards,"], seed, 11);
     return {
@@ -558,12 +561,12 @@ export function buildUniqueShortEmail(
         ];
     const bodies = isCpa
       ? [
-          `${greeting}\n\n${shortProof} I support CPA and tax firms with their clients' monthly bookkeeping, payroll and payroll tax, and tax form preparation based on the documents your team provides (your firm keeps all review and filing).\n\nHappy to start with a small paid trial on one client file if helpful. If you're all set, just let me know and I won't reach out again.`,
-          `${greeting}\n\nWhen client bookkeeping, payroll, and tax prep pile up at the same time, overflow support helps your staff stay focused on review and advisory. I assist strictly with client files and form preparation from provided documents, never direct filing.\n\nOpen to a quick 10-minute intro chat? If not needed right now, no worries at all.`,
+          `${greeting}\n\n${shortProof} I support CPA and tax firms with their clients' monthly bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from the documents your team provides (your firm keeps all review and filing).\n\nHappy to start with a small paid trial on one client file if helpful. If you're all set, just let me know and I won't reach out again.`,
+          `${greeting}\n\nWhen client bookkeeping, payroll, and tax prep pile up at the same time, overflow support helps your staff stay focused on review and advisory. I assist strictly with client files and preparing Forms 1040, 1065, 1120, and 1120-S (plus 941/W-2/1099-NEC) from provided documents, never direct filing.\n\nOpen to a quick 10-minute intro chat? If not needed right now, no worries at all.`,
         ]
       : [
-          `${greeting}\n\n${shortProof} I also support clients with payroll, payroll tax, and US personal and business tax return preparation (working under an EA with US tax firm experience).\n\nHappy to take a brief 10-minute look at ${company}'s ${system} setup if useful. If you're already all set, just let me know and I won't reach out again.`,
-          `${greeting}\n\nMost ${industry} owners in ${loc} tell me juggling monthly ${system} cleanup, payroll, and tax deadlines gets busy fast. Backed by US tax firm experience and working under an EA, I handle monthly books, payroll, payroll tax, and US personal and business tax return prep.\n\nOpen to a quick intro call? If not needed right now, no worries at all.`,
+          `${greeting}\n\n${shortProof} I also support clients with payroll/payroll tax (941, W-2, 1099-NEC) and US personal and business tax return preparation (Forms 1040, 1065, 1120, 1120-S), working under an EA with US tax firm experience.\n\nHappy to take a brief 10-minute look at ${company}'s ${system} setup if useful. If you're already all set, just let me know and I won't reach out again.`,
+          `${greeting}\n\nMost ${industry} owners in ${loc} tell me juggling monthly ${system} cleanup, payroll (941/W-2), and tax deadlines gets busy fast. Backed by US tax firm experience and working under an EA, I handle monthly books, payroll/payroll tax, and US tax return prep (Forms 1040, 1065, 1120, 1120-S).\n\nOpen to a quick intro call? If not needed right now, no worries at all.`,
         ];
     const closing = pickVariant(["Warm regards,", "Best,", "Regards,"], seed, 12);
     return {
@@ -580,12 +583,12 @@ export function buildUniqueShortEmail(
     ];
     const bodies = isCpa
       ? [
-          `${greeting}\n\nI'll assume ${company}'s team has client overflow well covered right now.\n\nKeep my info handy whenever you need reliable remote support for your clients' bookkeeping, payroll/payroll tax, or tax form preparation from provided documents under your firm's review.\n\nWishing you a strong season ahead.`,
-          `${greeting}\n\nHaven't heard back, so I won't keep filling your inbox.\n\nFeel free to reach out anytime if ${company} ever wants an EA-experienced hand for your clients' bookkeeping, payroll/payroll tax, or tax form prep support.`,
+          `${greeting}\n\nI'll assume ${company}'s team has client overflow well covered right now.\n\nKeep my info handy whenever you need reliable remote support for your clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), or preparing Forms 1040, 1065, 1120, and 1120-S from provided documents under your firm's review.\n\nWishing you a strong season ahead.`,
+          `${greeting}\n\nHaven't heard back, so I won't keep filling your inbox.\n\nFeel free to reach out anytime if ${company} ever wants an EA-experienced hand for your clients' bookkeeping, payroll/payroll tax (941/W-2), or Forms 1040, 1065, 1120, and 1120-S prep support.`,
         ]
       : [
-          `${greeting}\n\nI'll assume ${company}'s books, payroll, and tax prep are in good hands right now.\n\nKeep my info handy whenever you need ${system} cleanup, payroll and payroll tax, or US personal and business tax return preparation (working under an EA).\n\nWishing you a strong quarter ahead.`,
-          `${greeting}\n\nHaven't heard back, so I won't keep filling your inbox.\n\nFeel free to reach out anytime if you ever need monthly bookkeeping, payroll/payroll tax, or US personal and business tax prep help for ${company}.`,
+          `${greeting}\n\nI'll assume ${company}'s books, payroll, and tax prep are in good hands right now.\n\nKeep my info handy whenever you need ${system} cleanup, payroll/payroll tax (941/W-2/1099-NEC), or US tax return prep (Forms 1040, 1065, 1120, 1120-S) working under an EA.\n\nWishing you a strong quarter ahead.`,
+          `${greeting}\n\nHaven't heard back, so I won't keep filling your inbox.\n\nFeel free to reach out anytime if you ever need monthly bookkeeping, payroll/payroll tax (941/W-2), or US tax prep (1040, 1065, 1120, 1120-S) help for ${company}.`,
         ];
     const closing = pickVariant(["Best,", "All the best,", "Regards,"], seed, 13);
     return {
@@ -636,32 +639,32 @@ export function buildUniqueShortEmail(
   const valueLines = isCpa
     ? style === "ultra_short"
       ? [
-          `I have US tax firm experience and currently work under an EA. I help firms with their clients' bookkeeping, payroll/payroll tax, and filling out tax forms from provided documents for your review (I don't file directly).`,
-          `Working under an EA with US tax firm experience, I support your clients' books, payroll/payroll tax, and tax form prep from provided docs so your team handles final review and filing.`,
+          `I have US tax firm experience and currently work under an EA. I help firms with their clients' bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for your review (I don't file directly).`,
+          `Working under an EA with US tax firm experience, I support your clients' books, payroll/payroll tax (941/W-2), and Forms 1040, 1065, 1120, and 1120-S prep so your team handles final review and filing.`,
         ]
       : [
-          `I'm ${sName} (${fName}), a QBO ProAdvisor with US tax firm experience currently working under an Enrolled Agent (EA). I help firms with their clients' bookkeeping, payroll and payroll tax, and preparing tax forms from the documents you provide for your review. I don't file returns directly.`,
-          `With US tax firm experience and current work under an EA, I take on your clients' bookkeeping, reconciliations, payroll/payroll tax support, and tax form preparation from client documents. Your firm keeps full review and filing control.`,
-          `I support CPA and tax firms strictly with their clients' files: ${system} bookkeeping, payroll and payroll tax, and filling out tax forms from provided info for your review (never direct filing). Currently working under an EA with US tax firm experience.`,
+          `I'm ${sName} (${fName}), a QBO ProAdvisor with US tax firm experience currently working under an Enrolled Agent (EA). I help firms with their clients' bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from the documents you provide for your review. I don't file returns directly.`,
+          `With US tax firm experience and current work under an EA, I take on your clients' bookkeeping, reconciliations, payroll/payroll tax (941/W-2/1099-NEC), and Forms 1040, 1065, 1120, and 1120-S preparation from client documents. Your firm keeps full review and filing control.`,
+          `I support CPA and tax firms strictly with their clients' files: ${system} bookkeeping, payroll and payroll tax (941, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for your review (never direct filing). Currently working under an EA with US tax firm experience.`,
         ]
     : style === "proof_led"
       ? [
-          `${shortProof} With US tax firm experience and current work under an EA, I also help owners with payroll, payroll tax, and US personal and business tax return preparation.`,
-          `I'm ${sName} (${fName}), a QBO ProAdvisor working under an EA. ${shortProof} Plus, I handle payroll, payroll tax, and US personal and business tax return prep from your documents.`,
-          `${shortProof} Backed by US tax firm experience and working under an EA, I cover payroll, payroll tax, and US personal and business tax return preparation too.`,
+          `${shortProof} With US tax firm experience and current work under an EA, I also help owners with payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, 1065, 1120, 1120-S).`,
+          `I'm ${sName} (${fName}), a QBO ProAdvisor working under an EA. ${shortProof} Plus, I handle payroll/payroll tax (941/W-2) and Forms 1040, 1065, 1120, and 1120-S prep from your documents.`,
+          `${shortProof} Backed by US tax firm experience and working under an EA, I cover payroll/payroll tax (941, W-2, 1099-NEC) and US tax prep (1040, 1065, 1120, 1120-S) too.`,
         ]
       : style === "ultra_short"
         ? [
-            `I work under an EA with US tax firm experience, helping ${industry} owners with ${system} bookkeeping, payroll, payroll tax, and US personal and business tax return prep.`,
-            `I'm a QBO ProAdvisor working under an EA supporting small businesses with monthly books, payroll/payroll tax, and US personal & business tax return prep.`,
-            `Along with monthly ${system} bookkeeping, I assist with payroll, payroll tax, and US personal and business tax return preparation (working under an EA).`,
+            `I work under an EA with US tax firm experience, helping ${industry} owners with ${system} bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S).`,
+            `I'm a QBO ProAdvisor working under an EA supporting small businesses with monthly books, payroll/payroll tax (941, W-2, 1099-NEC), and Forms 1040, 1065, 1120, 1120-S prep.`,
+            `Along with monthly ${system} bookkeeping, I assist with payroll/payroll tax (941/W-2) and US tax return prep (1040, 1065, 1120, 1120-S) while working under an EA.`,
           ]
         : [
-            `I'm ${sName} at ${fName}, with US tax firm experience and currently working under an Enrolled Agent (EA). I help ${industry} businesses keep ${system} reconciled each month, and handle payroll, payroll tax, and US personal and business tax return preparation.`,
-            `Backed by US tax firm experience and working under an EA, I support business owners with monthly ${system} bookkeeping, payroll, payroll tax, and US personal and business tax return prep from your documents.`,
-            `At ${fName}, I handle monthly ${system} bookkeeping, payroll and payroll tax, and US personal and business tax return preparation (currently working under an EA with US tax firm experience).`,
-            `I help ${industry} owners in ${loc} keep ${system} accurate and cover payroll, payroll tax, plus US personal and business tax return preparation from provided records.`,
-            `Whether you need ${system} cleanup, payroll and payroll tax, or US personal and business tax return prep, I keep everything clean and ready (working under an EA).`,
+            `I'm ${sName} at ${fName}, with US tax firm experience and currently working under an Enrolled Agent (EA). I help ${industry} businesses keep ${system} reconciled each month, and handle payroll/payroll tax (941, W-2, 1099-NEC) plus US tax prep (Forms 1040, 1065, 1120, 1120-S).`,
+            `Backed by US tax firm experience and working under an EA, I support business owners with monthly ${system} bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and Forms 1040, 1065, 1120, and 1120-S prep from your documents.`,
+            `At ${fName}, I handle monthly ${system} bookkeeping, payroll/payroll tax (941/W-2), and US personal and business tax return prep (Forms 1040, Schedule C, 1065, 1120, 1120-S), working under an EA with US tax firm experience.`,
+            `I help ${industry} owners in ${loc} keep ${system} accurate and cover payroll/payroll tax (941, W-2, 1099-NEC), plus US tax return preparation (1040, 1065, 1120, 1120-S) from provided records.`,
+            `Whether you need ${system} cleanup, payroll/payroll tax (941, W-2), or US tax return prep (Forms 1040, 1065, 1120, 1120-S), I keep everything clean and ready (working under an EA).`,
           ];
 
   const ctas = isCpa
