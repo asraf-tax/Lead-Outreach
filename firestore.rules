@@ -1,0 +1,305 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Primitive helpers
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'displayName', 'photoURL',
+          'senderName', 'senderEmail', 'firmName', 'senderTitle', 'senderPhone', 'bookingLink',
+          'portfolioUrl', 'upworkUrl', 'linkedinProfileUrl', 'defaultServiceFocus',
+          'createdAt', 'updatedAt'
+        ])
+        && data.uid == userId
+        && data.uid == request.auth.uid
+        && isValidId(data.uid)
+        && isValidString(data.displayName, 1, 120)
+        && (!('photoURL' in data) || isValidString(data.photoURL, 0, 500))
+        && (!('senderName' in data) || isValidString(data.senderName, 0, 120))
+        && (!('senderEmail' in data) || isValidString(data.senderEmail, 0, 160))
+        && (!('firmName' in data) || isValidString(data.firmName, 0, 160))
+        && (!('senderTitle' in data) || isValidString(data.senderTitle, 0, 100))
+        && (!('senderPhone' in data) || isValidString(data.senderPhone, 0, 40))
+        && (!('bookingLink' in data) || isValidString(data.bookingLink, 0, 400))
+        && (!('portfolioUrl' in data) || isValidString(data.portfolioUrl, 0, 400))
+        && (!('upworkUrl' in data) || isValidString(data.upworkUrl, 0, 400))
+        && (!('linkedinProfileUrl' in data) || isValidString(data.linkedinProfileUrl, 0, 400))
+        && (!('defaultServiceFocus' in data) || isValidString(data.defaultServiceFocus, 0, 100))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidLeadStatus(status) {
+      return status in ['Draft', 'Sent', 'Replied', 'Booked Call', 'Closed Won', 'Not Interested'];
+    }
+
+    function isValidSavedLead(data, userId, leadId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'companyName', 'ownerName', 'ownerTitle',
+          'email', 'phone', 'city', 'state', 'specialty',
+          'employeeCount', 'estimatedRevenue', 'bookkeepingSystem',
+          'painPoints', 'status', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'placeId', 'companyName', 'ownerName', 'ownerTitle',
+          'email', 'phone', 'website', 'contactUrl', 'address', 'googleMapsUrl', 'directoryUrl',
+          'linkedinUrl', 'facebookUrl', 'instagramUrl',
+          'city', 'state', 'specialty', 'serviceFocus', 'employeeCount', 'estimatedRevenue',
+          'bookkeepingSystem', 'rating', 'userRatingCount', 'monthlyRetainerValue',
+          'isVerified', 'saved', 'verifiedSources', 'painPoints', 'notes',
+          'status', 'createdAt', 'updatedAt'
+        ])
+        && data.id == leadId
+        && isValidId(data.id)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && (!('placeId' in data) || isValidString(data.placeId, 0, 256))
+        && isValidString(data.companyName, 1, 200)
+        && isValidString(data.ownerName, 1, 120)
+        && isValidString(data.ownerTitle, 1, 80)
+        && isValidString(data.email, 0, 160)
+        && isValidString(data.phone, 0, 40)
+        && (!('website' in data) || isValidString(data.website, 0, 400))
+        && (!('contactUrl' in data) || isValidString(data.contactUrl, 0, 400))
+        && (!('address' in data) || isValidString(data.address, 0, 300))
+        && (!('googleMapsUrl' in data) || isValidString(data.googleMapsUrl, 0, 500))
+        && (!('directoryUrl' in data) || isValidString(data.directoryUrl, 0, 500))
+        && (!('linkedinUrl' in data) || isValidString(data.linkedinUrl, 0, 400))
+        && (!('facebookUrl' in data) || isValidString(data.facebookUrl, 0, 400))
+        && (!('instagramUrl' in data) || isValidString(data.instagramUrl, 0, 400))
+        && isValidString(data.city, 1, 100)
+        && isValidString(data.state, 2, 40)
+        && isValidString(data.specialty, 1, 80)
+        && (!('serviceFocus' in data) || isValidString(data.serviceFocus, 0, 100))
+        && data.employeeCount is number && data.employeeCount >= 0 && data.employeeCount <= 100000
+        && isValidString(data.estimatedRevenue, 1, 80)
+        && isValidString(data.bookkeepingSystem, 1, 80)
+        && (!('rating' in data) || data.rating == null || (data.rating is number && data.rating >= 0 && data.rating <= 5))
+        && (!('userRatingCount' in data) || data.userRatingCount == null || (data.userRatingCount is number && data.userRatingCount >= 0))
+        && (!('monthlyRetainerValue' in data) || data.monthlyRetainerValue == null || (data.monthlyRetainerValue is number && data.monthlyRetainerValue >= 0 && data.monthlyRetainerValue <= 100000))
+        && (!('isVerified' in data) || data.isVerified is bool)
+        && (!('saved' in data) || data.saved is bool)
+        && (!('verifiedSources' in data) || (
+          data.verifiedSources is list
+          && data.verifiedSources.size() <= 8
+          && (data.verifiedSources.size() == 0 || isValidString(data.verifiedSources[0], 1, 100))
+        ))
+        && data.painPoints is list
+        && data.painPoints.size() >= 1
+        && data.painPoints.size() <= 5
+        && isValidString(data.painPoints[0], 1, 500)
+        && (!('notes' in data) || isValidString(data.notes, 0, 4000))
+        && isValidLeadStatus(data.status)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutreachTemplate(data, userId, templateId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'name', 'subject', 'emailBody',
+          'linkedinMessage', 'isDefault', 'description', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'name', 'subject', 'emailBody',
+          'linkedinMessage', 'specialtyFocus', 'serviceFocus', 'isDefault', 'description',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == templateId
+        && isValidId(data.id)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidString(data.name, 1, 160)
+        && isValidString(data.subject, 1, 240)
+        && isValidString(data.emailBody, 1, 6000)
+        && isValidString(data.linkedinMessage, 0, 2000)
+        && (!('specialtyFocus' in data) || isValidString(data.specialtyFocus, 0, 80))
+        && (!('serviceFocus' in data) || isValidString(data.serviceFocus, 0, 100))
+        && data.isDefault is bool
+        && isValidString(data.description, 0, 500)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidOutreachActivity(data, userId, activityId) {
+      return data.keys().hasAll([
+          'id', 'ownerUid', 'leadId', 'companyName',
+          'templateId', 'emailDraft', 'linkedinDraft', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'ownerUid', 'leadId', 'companyName',
+          'templateId', 'emailDraft', 'linkedinDraft', 'createdAt', 'updatedAt'
+        ])
+        && data.id == activityId
+        && isValidId(data.id)
+        && data.ownerUid == userId
+        && data.ownerUid == request.auth.uid
+        && isValidId(data.leadId)
+        && isValidString(data.companyName, 1, 200)
+        && isValidString(data.templateId, 1, 128)
+        && isValidString(data.emailDraft, 0, 8000)
+        && isValidString(data.linkedinDraft, 0, 3000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName', 'photoURL',
+          'senderName', 'senderEmail', 'firmName', 'senderTitle', 'senderPhone', 'bookingLink',
+          'portfolioUrl', 'upworkUrl', 'linkedinProfileUrl', 'defaultServiceFocus',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      match /leads/{leadId} {
+        allow get: if isValidId(userId) && isValidId(leadId) && isOwner(userId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(leadId)
+          && isOwner(userId)
+          && isValidSavedLead(incoming(), userId, leadId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(leadId)
+          && isOwner(userId)
+          && isValidSavedLead(incoming(), userId, leadId)
+          && parentUserExists(userId)
+          && incoming().id == leadId
+          && (!('ownerUid' in existing()) || incoming().ownerUid == existing().ownerUid)
+          && (
+            ('createdAt' in existing() && existing().createdAt is timestamp && incoming().createdAt == existing().createdAt)
+            || ((!('createdAt' in existing()) || !(existing().createdAt is timestamp)) && incoming().createdAt == request.time)
+          )
+          && incoming().updatedAt == request.time
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['status', 'notes', 'monthlyRetainerValue', 'serviceFocus', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly([
+              'ownerName', 'ownerTitle', 'email', 'phone', 'website', 'contactUrl', 'address',
+              'googleMapsUrl', 'directoryUrl', 'linkedinUrl', 'facebookUrl', 'instagramUrl',
+              'bookkeepingSystem', 'estimatedRevenue',
+              'employeeCount', 'painPoints', 'verifiedSources', 'isVerified', 'serviceFocus', 'updatedAt'
+            ])
+            || (
+              incoming().diff(existing()).addedKeys().hasOnly([
+                'id', 'ownerUid', 'placeId', 'companyName', 'ownerName', 'ownerTitle',
+                'email', 'phone', 'website', 'contactUrl', 'address', 'googleMapsUrl', 'directoryUrl',
+                'linkedinUrl', 'facebookUrl', 'instagramUrl',
+                'city', 'state', 'specialty', 'serviceFocus', 'employeeCount', 'estimatedRevenue',
+                'bookkeepingSystem', 'rating', 'userRatingCount', 'monthlyRetainerValue',
+                'isVerified', 'saved', 'verifiedSources', 'painPoints', 'notes',
+                'status', 'createdAt', 'updatedAt'
+              ])
+              && incoming().diff(existing()).changedKeys().hasOnly([
+                'placeId', 'companyName', 'ownerName', 'ownerTitle',
+                'email', 'phone', 'website', 'contactUrl', 'address', 'googleMapsUrl', 'directoryUrl',
+                'linkedinUrl', 'facebookUrl', 'instagramUrl',
+                'city', 'state', 'specialty', 'serviceFocus', 'employeeCount', 'estimatedRevenue',
+                'bookkeepingSystem', 'rating', 'userRatingCount', 'monthlyRetainerValue',
+                'isVerified', 'saved', 'verifiedSources', 'painPoints', 'notes',
+                'status', 'createdAt', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isValidId(userId) && isValidId(leadId) && isOwner(userId) && parentUserExists(userId);
+      }
+
+      match /templates/{templateId} {
+        allow get: if isValidId(userId) && isValidId(templateId) && isOwner(userId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && isValidOutreachTemplate(incoming(), userId, templateId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(templateId)
+          && isOwner(userId)
+          && isValidOutreachTemplate(incoming(), userId, templateId)
+          && parentUserExists(userId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly([
+            'name', 'subject', 'emailBody', 'linkedinMessage', 'specialtyFocus', 'serviceFocus', 'description', 'updatedAt'
+          ]);
+        allow delete: if isValidId(userId) && isValidId(templateId) && isOwner(userId) && parentUserExists(userId);
+      }
+
+      match /activities/{activityId} {
+        allow get: if isValidId(userId) && isValidId(activityId) && isOwner(userId) && parentUserExists(userId);
+        allow list: if isOwner(userId) && resource.data.ownerUid == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidOutreachActivity(incoming(), userId, activityId)
+          && parentUserExists(userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time;
+        allow update: if isValidId(userId)
+          && isValidId(activityId)
+          && isOwner(userId)
+          && isValidOutreachActivity(incoming(), userId, activityId)
+          && parentUserExists(userId)
+          && incoming().id == existing().id
+          && incoming().ownerUid == existing().ownerUid
+          && incoming().leadId == existing().leadId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && incoming().diff(existing()).affectedKeys().hasOnly(['templateId', 'emailDraft', 'linkedinDraft', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(activityId) && isOwner(userId) && parentUserExists(userId);
+      }
+    }
+  }
+}

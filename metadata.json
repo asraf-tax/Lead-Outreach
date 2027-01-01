@@ -1,0 +1,10 @@
+{
+  "name": "Construction Bookkeeping Lead Navigator",
+  "description": "An AI-powered Sales Navigator specifically designed to find, analyze, and automate outreach to construction business owners for high-ticket bookkeeping clients.",
+  "requestFramePermissions": [
+    "microphone"
+  ],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

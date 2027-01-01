@@ -1,0 +1,391 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated workspace owner profile and sender email identity for cross-device cloud sync",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "photoURL": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "senderName": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "senderEmail": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "firmName": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "senderTitle": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "senderPhone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "bookingLink": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "portfolioUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "upworkUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "linkedinProfileUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "defaultServiceFocus": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "createdAt", "updatedAt"]
+    },
+    "SavedLead": {
+      "title": "SavedLead",
+      "description": "Business prospect (construction, restaurant, service, or clinic) saved to user CRM pipeline synced across devices",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "placeId": {
+          "type": "string",
+          "maxLength": 256
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "ownerName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "ownerTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "email": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "phone": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "website": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "contactUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "address": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "googleMapsUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "directoryUrl": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "linkedinUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "facebookUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "instagramUrl": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "city": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 100
+        },
+        "state": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "specialty": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "serviceFocus": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "employeeCount": {
+          "type": "number"
+        },
+        "estimatedRevenue": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bookkeepingSystem": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "rating": {
+          "type": "number"
+        },
+        "userRatingCount": {
+          "type": "number"
+        },
+        "monthlyRetainerValue": {
+          "type": "number"
+        },
+        "isVerified": {
+          "type": "boolean"
+        },
+        "saved": {
+          "type": "boolean"
+        },
+        "verifiedSources": {
+          "type": "array"
+        },
+        "painPoints": {
+          "type": "array"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 4000
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Draft", "Sent", "Replied", "Booked Call", "Closed Won", "Not Interested"]
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "companyName",
+        "ownerName",
+        "ownerTitle",
+        "email",
+        "phone",
+        "city",
+        "state",
+        "specialty",
+        "employeeCount",
+        "estimatedRevenue",
+        "bookkeepingSystem",
+        "painPoints",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OutreachTemplate": {
+      "title": "OutreachTemplate",
+      "description": "Custom outreach hook template created by user and synced across devices",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "name": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 240
+        },
+        "emailBody": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 6000
+        },
+        "linkedinMessage": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "specialtyFocus": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "serviceFocus": {
+          "type": "string",
+          "maxLength": 100
+        },
+        "isDefault": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string",
+          "maxLength": 500
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "name",
+        "subject",
+        "emailBody",
+        "linkedinMessage",
+        "isDefault",
+        "description",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OutreachActivity": {
+      "title": "OutreachActivity",
+      "description": "Personalized email and LinkedIn outreach draft saved per lead across devices",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "ownerUid": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "leadId": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "companyName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "templateId": {
+          "type": "string",
+          "maxLength": 128
+        },
+        "emailDraft": {
+          "type": "string",
+          "maxLength": 8000
+        },
+        "linkedinDraft": {
+          "type": "string",
+          "maxLength": 3000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "id",
+        "ownerUid",
+        "leadId",
+        "companyName",
+        "templateId",
+        "emailDraft",
+        "linkedinDraft",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private workspace owner profile and sender email identity document"
+    },
+    "/users/{userId}/leads/{leadId}": {
+      "schema": { "$ref": "#/entities/SavedLead" },
+      "description": "User-scoped CRM pipeline leads synced live across devices"
+    },
+    "/users/{userId}/templates/{templateId}": {
+      "schema": { "$ref": "#/entities/OutreachTemplate" },
+      "description": "User-scoped custom outreach hook templates synced across devices"
+    },
+    "/users/{userId}/activities/{activityId}": {
+      "schema": { "$ref": "#/entities/OutreachActivity" },
+      "description": "User-scoped generated outreach drafts synced across devices"
+    }
+  }
+}
