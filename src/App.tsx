@@ -880,6 +880,39 @@ export default function App() {
 
         {/* Sidebar Account & Sender Profile Footer */}
         <div className="p-4 border-t border-slate-800 space-y-2.5">
+          <div className="rounded-lg bg-slate-800/90 border border-slate-700/80 p-2.5 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[10px] font-semibold uppercase tracking-wide text-slate-400">
+              <span>Gmail Sender</span>
+              <span className={hasGmailAccess ? "text-emerald-400" : "text-amber-400"}>
+                {hasGmailAccess ? "Connected" : "Not connected"}
+              </span>
+            </div>
+            <p
+              className="text-xs font-medium text-slate-100 truncate"
+              title={gmailSenderEmail || senderProfile.senderEmail || "Pick Gmail account to send"}
+            >
+              {gmailSenderEmail || "Choose sending Gmail"}
+            </p>
+            <div className="flex items-center gap-1.5 pt-0.5">
+              <button
+                type="button"
+                onClick={() => void connectGmailAccess(senderProfile.senderEmail || undefined)}
+                className="flex-1 py-1 px-2 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition cursor-pointer"
+              >
+                {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
+              </button>
+              {hasGmailAccess && (
+                <button
+                  type="button"
+                  onClick={() => void disconnectGmailSender()}
+                  className="py-1 px-2 rounded border border-slate-600 hover:border-rose-400 hover:text-rose-200 text-slate-300 text-[11px] font-medium transition cursor-pointer"
+                >
+                  Clear
+                </button>
+              )}
+            </div>
+          </div>
+
           <button
             type="button"
             onClick={() => setShowSenderModal(true)}
@@ -1251,8 +1284,48 @@ export default function App() {
             </div>
 
             <form onSubmit={handleSaveSenderProfile} className="p-6 space-y-4 overflow-y-auto">
-              <div className="bg-slate-50 border border-slate-200 rounded-lg p-3 text-xs text-slate-600 leading-relaxed">
-                Emails are launched through your logged-in <strong>Gmail</strong> or <strong>Default Mail App</strong> on whichever device you use. Set your details below so AI drafts always sign off with your exact name, business email, and phone.
+              <div className="bg-indigo-50 border border-indigo-200 rounded-lg p-3.5 space-y-2.5 text-xs">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                  <div className="bg-white border border-slate-200 rounded-md px-2.5 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-slate-500">
+                      Workspace Login (Saved Leads)
+                    </p>
+                    <p className="font-semibold text-slate-900 truncate mt-0.5">
+                      {user?.email || "Not signed in"}
+                    </p>
+                  </div>
+                  <div className="bg-white border border-emerald-200 rounded-md px-2.5 py-2">
+                    <p className="text-[10px] font-semibold uppercase tracking-wide text-emerald-700">
+                      Active Gmail Sender
+                    </p>
+                    <p className="font-semibold text-slate-900 truncate mt-0.5">
+                      {gmailSenderEmail || "Not connected yet"}
+                    </p>
+                  </div>
+                </div>
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <p className="text-indigo-950 leading-relaxed">
+                    Connect a separate Gmail for sending without changing your workspace login or losing saved leads.
+                  </p>
+                  <div className="flex items-center gap-2 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => void connectGmailAccess(profileForm.senderEmail || undefined)}
+                      className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer"
+                    >
+                      {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
+                    </button>
+                    {hasGmailAccess && (
+                      <button
+                        type="button"
+                        onClick={() => void disconnectGmailSender()}
+                        className="bg-white border border-slate-300 hover:text-rose-700 text-slate-700 font-semibold py-1.5 px-2.5 rounded-lg text-xs cursor-pointer"
+                      >
+                        Disconnect
+                      </button>
+                    )}
+                  </div>
+                </div>
               </div>
 
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

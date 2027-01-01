@@ -115,8 +115,8 @@ interface FirebaseContextValue {
   hasGmailReadAccess: boolean;
   gmailSenderEmail: string | null;
   signInWithGoogle: () => Promise<void>;
-  connectGmailAccess: () => Promise<string | null>;
-  connectGmailReadAccess: () => Promise<string | null>;
+  connectGmailAccess: (hintEmail?: string) => Promise<string | null>;
+  connectGmailReadAccess: (hintEmail?: string) => Promise<string | null>;
   disconnectGmailSender: () => Promise<void>;
   sendEmailViaGmail: (params: {
     to: string;
@@ -1816,12 +1816,9 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
   const signInWithGoogle = async () => {
     setAuthError(null);
     try {
-      const result = await signInWithPopup(auth, googleProvider);
-      const credential = GoogleAuthProvider.credentialFromResult(result);
-      if (credential?.accessToken && !gmailAccessToken) {
-        setGmailAccessToken(credential.accessToken);
-        setGmailSenderEmail(result.user?.email || null);
-      }
+      await signInWithPopup(auth, googleProvider);
+      // Primary login is strictly for workspace/Firestore sync.
+      // Never auto-assign the login email as the Gmail sending account.
     } catch (error: any) {
       const code = error?.code || '';
       if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') {
@@ -1848,9 +1845,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     }
   };
 
-  const connectGmailAccess = async (): Promise<string | null> => {
+  const connectGmailAccess = async (hintEmail?: string): Promise<string | null> => {
     setAuthError(null);
     try {
+      const targetHint = (hintEmail || senderProfile.senderEmail || '').trim();
+      gmailSendProvider.setCustomParameters(
+        targetHint
+          ? { prompt: 'select_account', login_hint: targetHint }
+          : { prompt: 'select_account' }
+      );
       const result = await signInWithPopup(gmailSenderAuth, gmailSendProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken || null;
@@ -1890,7 +1893,8 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     body: string;
     replyTo?: string;
   }): Promise<{ id: string; threadId?: string }> => {
-    const token = gmailAccessToken || (await connectGmailAccess());
+    const token =
+      gmailAccessToken || (await connectGmailAccess(senderProfile.senderEmail || undefined));
     if (!token) {
       throw new Error('GMAIL_AUTH_REQUIRED');
     }
@@ -1958,9 +1962,15 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
     return { id: String(data.id || ''), threadId: data.threadId ? String(data.threadId) : undefined };
   };
 
-  const connectGmailReadAccess = async (): Promise<string | null> => {
+  const connectGmailReadAccess = async (hintEmail?: string): Promise<string | null> => {
     setAuthError(null);
     try {
+      const targetHint = (hintEmail || gmailSenderEmail || senderProfile.senderEmail || '').trim();
+      gmailReadProvider.setCustomParameters(
+        targetHint
+          ? { prompt: 'select_account', login_hint: targetHint }
+          : { prompt: 'select_account' }
+      );
       const result = await signInWithPopup(gmailSenderAuth, gmailReadProvider);
       const credential = GoogleAuthProvider.credentialFromResult(result);
       const token = credential?.accessToken || null;

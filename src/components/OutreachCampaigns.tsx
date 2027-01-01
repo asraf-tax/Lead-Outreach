@@ -97,8 +97,8 @@ interface OutreachCampaignsProps {
   hasGmailAccess?: boolean;
   hasGmailReadAccess?: boolean;
   gmailSenderEmail?: string | null;
-  onConnectGmail?: () => Promise<string | null>;
-  onConnectGmailRead?: () => Promise<string | null>;
+  onConnectGmail?: (hintEmail?: string) => Promise<string | null>;
+  onConnectGmailRead?: (hintEmail?: string) => Promise<string | null>;
   onDisconnectGmailSender?: () => Promise<void>;
   onSendEmailViaGmail?: (params: {
     to: string;
@@ -1154,7 +1154,9 @@ function OutreachCampaigns({
     if (!emailDraft) return "#";
     const { subject, body } = parseSubjectAndBody(emailDraft);
     const toEmail = activeLead?.email || "";
-    return `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+    const authUser = (gmailSenderEmail || senderProfile.senderEmail || "").trim();
+    const authParam = authUser ? `&authuser=${encodeURIComponent(authUser)}` : "";
+    return `https://mail.google.com/mail/?view=cm&fs=1${authParam}&to=${encodeURIComponent(
       toEmail
     )}&su=${encodeURIComponent(
       subject || `QuickBooks question for ${activeLead?.companyName || "your business"}`
@@ -1703,6 +1705,54 @@ function OutreachCampaigns({
         </div>
       </div>
 
+      {/* ALWAYS-VISIBLE GMAIL SENDING ACCOUNT BAR */}
+      {onConnectGmail && (
+        <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
+            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  hasGmailAccess ? "bg-emerald-500" : "bg-amber-500"
+                }`}
+              />
+              {hasGmailAccess ? (
+                <>
+                  Sending Gmail: <strong className="text-slate-900">{gmailSenderEmail || "Connected"}</strong>
+                </>
+              ) : (
+                <>
+                  Sending Gmail: <strong className="text-amber-800">Not connected</strong>
+                  {senderProfile.senderEmail ? (
+                    <span className="text-slate-500">(Target: {senderProfile.senderEmail})</span>
+                  ) : null}
+                </>
+              )}
+            </span>
+            <span className="text-[11px] text-slate-500">
+              Workspace login &amp; saved leads stay untouched when switching Gmail.
+            </span>
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={() => void onConnectGmail(senderProfile.senderEmail || undefined)}
+              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer whitespace-nowrap"
+            >
+              {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
+            </button>
+            {hasGmailAccess && onDisconnectGmailSender && (
+              <button
+                type="button"
+                onClick={() => void onDisconnectGmailSender()}
+                className="bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-700 text-slate-600 font-semibold py-1.5 px-2.5 rounded-lg text-xs cursor-pointer whitespace-nowrap"
+              >
+                Disconnect
+              </button>
+            )}
+          </div>
+        </div>
+      )}
+
       {/* MODE 4: INTERACTIVE REPLY & OBJECTION PLAYBOOK */}
       {studioMode === "replies" && (() => {
         const target = activeLead || contactedLeads[0] || savedLeads[0] || null;
@@ -1800,7 +1850,9 @@ function OutreachCampaigns({
 
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
               {objectionPlaybook.map((item) => {
-                const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                const authUser = (gmailSenderEmail || senderProfile.senderEmail || "").trim();
+                const authParam = authUser ? `&authuser=${encodeURIComponent(authUser)}` : "";
+                const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1${authParam}&to=${encodeURIComponent(
                   target?.email || ""
                 )}&su=${encodeURIComponent(item.subject)}&body=${encodeURIComponent(item.body)}`;
                 return (
@@ -4103,7 +4155,13 @@ function OutreachCampaigns({
 
             <div className="px-5 py-3.5 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
               <a
-                href={`https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
+                href={`https://mail.google.com/mail/?view=cm&fs=1${
+                  (gmailSenderEmail || senderProfile.senderEmail || "").trim()
+                    ? `&authuser=${encodeURIComponent(
+                        (gmailSenderEmail || senderProfile.senderEmail || "").trim()
+                      )}`
+                    : ""
+                }&to=${encodeURIComponent(
                   pendingSendConfirm.toEmail
                 )}&su=${encodeURIComponent(pendingSendConfirm.subject)}&body=${encodeURIComponent(
                   pendingSendConfirm.body

@@ -34,7 +34,7 @@ interface BulkSendModalProps {
   selectedTemplate: Template;
   hasGmailAccess: boolean;
   gmailSenderEmail?: string | null;
-  onConnectGmail?: () => Promise<string | null>;
+  onConnectGmail?: (hintEmail?: string) => Promise<string | null>;
   onSendEmailViaGmail: (params: {
     to: string;
     subject: string;
