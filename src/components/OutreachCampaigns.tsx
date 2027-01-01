@@ -76,6 +76,7 @@ import {
   StickyNote,
   Target,
   RefreshCw,
+  Download,
 } from "lucide-react";
 
 interface OutreachCampaignsProps {
@@ -230,6 +231,34 @@ function OutreachCampaigns({
   const [trackerStage, setTrackerStage] = useState<string>("All");
   const [ribbonLimit, setRibbonLimit] = useState<number>(40);
   const [trackerLimit, setTrackerLimit] = useState<number>(40);
+  const [previewSentLead, setPreviewSentLead] = useState<Lead | null>(null);
+  const [sentModalNote, setSentModalNote] = useState<string>("");
+  const [savingSentModalNote, setSavingSentModalNote] = useState<boolean>(false);
+
+  const openSentDetail = (lead: Lead) => {
+    setPreviewSentLead(lead);
+    setSentModalNote(lead.notes || "");
+  };
+
+  const formatSentDateLabel = (iso?: string): string => {
+    if (!iso) return "Unknown date";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "Unknown date";
+    return d.toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" });
+  };
+
+  const formatSentDateTimeLabel = (iso?: string): string => {
+    if (!iso) return "Unknown date";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "Unknown date";
+    return d.toLocaleString(undefined, {
+      month: "short",
+      day: "numeric",
+      year: "numeric",
+      hour: "numeric",
+      minute: "2-digit",
+    });
+  };
 
   // Real Gmail Delivery Report (Sent / Bounced / Replied) - no open-tracking pixels
   const DELIVERY_REPORT_KEY = "constructlead_gmail_delivery_report_v1";
@@ -289,12 +318,20 @@ function OutreachCampaigns({
   }, [savedLeads, sentStatuses]);
 
   const todaySentCount = useMemo(() => {
-    const todayPrefix = new Date().toISOString().slice(0, 10);
-    return savedLeads.filter(
-      (l) =>
-        l.status === LeadStatus.SENT &&
-        (l.updatedAt || l.createdAt || "").slice(0, 10) === todayPrefix
-    ).length;
+    const now = new Date();
+    const todayPrefix = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(
+      now.getDate()
+    ).padStart(2, "0")}`;
+    return savedLeads.filter((l) => {
+      if (l.status !== LeadStatus.SENT) return false;
+      const rawTs = l.updatedAt || l.createdAt || "";
+      const parsed = rawTs ? new Date(rawTs) : null;
+      if (!parsed || Number.isNaN(parsed.getTime())) return rawTs.slice(0, 10) === todayPrefix;
+      const localDay = `${parsed.getFullYear()}-${String(parsed.getMonth() + 1).padStart(2, "0")}-${String(
+        parsed.getDate()
+      ).padStart(2, "0")}`;
+      return localDay === todayPrefix;
+    }).length;
   }, [savedLeads]);
 
   const getDaysSinceUpdate = (lead: Lead): number => {
@@ -407,6 +444,69 @@ function OutreachCampaigns({
       );
     });
   }, [contactedLeads, trackerSearch, trackerStage, deliverySets]);
+
+  const trackerTabCounts = useMemo(() => {
+    let sentCount = 0;
+    let repliedCount = 0;
+    let bookedCount = 0;
+    let bouncedCount = 0;
+    for (const l of contactedLeads) {
+      const em = String(l.email || "").trim().toLowerCase();
+      if (l.status === LeadStatus.SENT) sentCount += 1;
+      if (l.status === LeadStatus.REPLIED) repliedCount += 1;
+      if (l.status === LeadStatus.BOOKED || l.status === LeadStatus.WON) bookedCount += 1;
+      if (em && deliverySets.bounced.has(em)) bouncedCount += 1;
+    }
+    return {
+      all: contactedLeads.length,
+      sent: sentCount,
+      due3: dueFollowupStats.due3Leads.length,
+      bounced: bouncedCount,
+      replied: repliedCount,
+      booked: bookedCount,
+    };
+  }, [contactedLeads, deliverySets, dueFollowupStats.due3Leads.length]);
+
+  const handleExportTrackerCsv = () => {
+    if (filteredTrackerLeads.length === 0) return;
+    const esc = (val: string) => `"${String(val || "").replace(/"/g, '""')}"`;
+    const headers = ["Company", "City", "State", "Specialty", "Owner", "Email", "Stage", "Delivery", "Days Ago", "Last Subject"];
+    const rows = filteredTrackerLeads.map((l) => {
+      const em = String(l.email || "").trim().toLowerCase();
+      const act = activityByLeadId.get(l.id);
+      const subj = act?.emailDraft ? parseSubjectAndBody(act.emailDraft).subject : "";
+      const delivery = deliverySets.bounced.has(em)
+        ? "Bounced"
+        : deliverySets.replied.has(em)
+          ? "Replied"
+          : deliverySets.sent.has(em)
+            ? "Sent (Confirmed)"
+            : "";
+      return [
+        l.companyName,
+        l.city,
+        l.state,
+        l.specialty,
+        isRealOwnerName(l.ownerName) ? l.ownerName : "",
+        l.email || "",
+        l.status,
+        delivery,
+        String(getDaysSinceUpdate(l)),
+        subj,
+      ]
+        .map(esc)
+        .join(",");
+    });
+    const csv = [headers.join(","), ...rows].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `sent-outreach-${new Date().toISOString().slice(0, 10)}.csv`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showNotice(`Exported ${filteredTrackerLeads.length} contacted lead(s) to CSV.`);
+  };
 
   const queueIndustries = useMemo(() => {
     const set = new Set<string>();
@@ -1666,7 +1766,7 @@ function OutreachCampaigns({
               }`}
             >
               <History className="w-3.5 h-3.5" />
-              Follow-Up Tracker ({contactedLeads.length})
+              Sent History ({contactedLeads.length})
             </button>
             <button
               type="button"
@@ -1705,38 +1805,35 @@ function OutreachCampaigns({
         </div>
       </div>
 
-      {/* ALWAYS-VISIBLE GMAIL SENDING ACCOUNT BAR */}
-      {onConnectGmail && (
+      {/* ALWAYS-VISIBLE GMAIL SENDING ACCOUNT BAR (ONLY ON PITCH DESK) */}
+      {studioMode === "desk" && onConnectGmail && (
         <div className="bg-white border border-slate-200 rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2 text-xs">
-          <div className="flex flex-wrap items-center gap-x-3 gap-y-1 min-w-0">
-            <span className="inline-flex items-center gap-1.5 font-medium text-slate-700">
-              <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  hasGmailAccess ? "bg-emerald-500" : "bg-amber-500"
-                }`}
-              />
-              {hasGmailAccess ? (
-                <>
-                  Sending Gmail: <strong className="text-slate-900">{gmailSenderEmail || "Connected"}</strong>
-                </>
-              ) : (
-                <>
-                  Sending Gmail: <strong className="text-amber-800">Not connected</strong>
-                  {senderProfile.senderEmail ? (
-                    <span className="text-slate-500">(Target: {senderProfile.senderEmail})</span>
-                  ) : null}
-                </>
-              )}
-            </span>
-            <span className="text-[11px] text-slate-500">
-              Workspace login &amp; saved leads stay untouched when switching Gmail.
+          <div className="flex flex-wrap items-center gap-x-2 gap-y-1 min-w-0">
+            <Mail className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+            {hasGmailAccess ? (
+              <span className="text-slate-700">
+                Sending from <strong className="text-slate-900">{gmailSenderEmail || "Connected Gmail"}</strong>
+              </span>
+            ) : (
+              <span className="text-slate-700">
+                Sending Gmail <strong className="text-amber-800">not connected</strong>
+                {senderProfile.senderEmail ? (
+                  <span className="text-slate-500"> · Target: {senderProfile.senderEmail}</span>
+                ) : null}
+              </span>
+            )}
+            <span className="text-slate-400 hidden sm:inline">·</span>
+            <span className="text-slate-500 hidden sm:inline">
+              Separate from your saved workspace login
             </span>
           </div>
           <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
-              onClick={() => void onConnectGmail(senderProfile.senderEmail || undefined)}
-              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer whitespace-nowrap"
+              onClick={() =>
+                void onConnectGmail(hasGmailAccess ? undefined : senderProfile.senderEmail || undefined)
+              }
+              className="bg-white border border-slate-200 hover:border-indigo-300 text-indigo-700 font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer whitespace-nowrap transition"
             >
               {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
             </button>
@@ -1744,7 +1841,7 @@ function OutreachCampaigns({
               <button
                 type="button"
                 onClick={() => void onDisconnectGmailSender()}
-                className="bg-white border border-slate-200 hover:border-rose-300 hover:text-rose-700 text-slate-600 font-semibold py-1.5 px-2.5 rounded-lg text-xs cursor-pointer whitespace-nowrap"
+                className="text-slate-500 hover:text-rose-700 font-medium py-1.5 px-2 text-xs cursor-pointer whitespace-nowrap transition"
               >
                 Disconnect
               </button>
@@ -1983,10 +2080,9 @@ function OutreachCampaigns({
               <p className="leading-relaxed">
                 Pitch{" "}
                 <strong>
-                  QBO/Xero Bookkeeping, Catch-Up Clean-Up, Escrow/Trust, Job Costing, POS/A2X Sync
-                  &amp; A/P-A/R
+                  QBO/Xero Bookkeeping, Catch-Up Clean-Up, Payroll &amp; Payroll Tax, and Tax Form Prep under an EA
                 </strong>
-                . Never promise VAT/Tax Prep or CFO Advisory. Keep cold emails under{" "}
+                . For CPA/tax firms, offer client-file support for their review (never claim direct filing). Keep cold emails under{" "}
                 {dailySafeTarget}/day with clean formatting and a polite opt-out line.
               </p>
             </div>
@@ -2038,172 +2134,196 @@ function OutreachCampaigns({
         </div>
       )}
 
-      {/* MODE 2: FOLLOW-UP & SENT TRACKER */}
+      {/* MODE 2: READ-ONLY SENT HISTORY / OUTBOX */}
       {studioMode === "tracker" && (
         <div className="bg-white border border-slate-200 rounded-xl overflow-hidden">
-          <div className="p-5 border-b border-slate-200 space-y-4">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-3">
-              <div>
-                <h2 className="text-base font-bold text-slate-900">
-                  Contacted Prospects &amp; Delivery Report ({contactedLeads.length})
-                </h2>
-                <p className="text-xs text-slate-500 mt-0.5">
-                  Check real Gmail Sent, Bounces, and Replies (last 60 days). Open/seen tracking pixels are intentionally skipped to keep emails out of spam.
-                  {deliveryReport?.checkedAt && (
-                    <span className="ml-1.5 text-slate-400">
-                      Last checked: {new Date(deliveryReport.checkedAt).toLocaleString()}
-                    </span>
-                  )}
-                </p>
-              </div>
-              <div className="flex flex-wrap items-center gap-2">
-                {onCheckGmailDeliveryReport && (
-                  <button
-                    type="button"
-                    disabled={checkingDelivery}
-                    onClick={() => void handleCheckDeliveryReport()}
-                    className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold py-1.5 px-3 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    {checkingDelivery ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <RefreshCw className="w-3.5 h-3.5" />
-                    )}
-                    {checkingDelivery ? "Checking Gmail..." : "Check Delivery & Replies"}
-                  </button>
+          {/* Header Row */}
+          <div className="px-5 py-4 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="min-w-0">
+              <h2 className="text-base font-bold text-slate-900">
+                Sent History
+              </h2>
+              <p className="text-xs text-slate-500 mt-0.5">
+                Record of emails already sent, Gmail delivery &amp; replies (last 60 days, no open-tracking pixels)
+                {deliveryReport?.checkedAt && (
+                  <>
+                    {" · "}Checked {new Date(deliveryReport.checkedAt).toLocaleString()}
+                  </>
                 )}
-                {onConnectGmailRead && (
-                  <div className="inline-flex items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-lg py-1 px-2.5 text-[11px] text-slate-700">
-                    <span className="truncate max-w-[170px]" title={gmailSenderEmail || "No Gmail sender connected"}>
-                      {gmailSenderEmail ? (
-                        <>
-                          Gmail: <strong className="text-slate-900">{gmailSenderEmail}</strong>
-                        </>
-                      ) : (
-                        "Gmail: Not connected"
-                      )}
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => void onConnectGmailRead()}
-                      className="text-indigo-700 hover:underline font-semibold cursor-pointer whitespace-nowrap"
-                    >
-                      {gmailSenderEmail ? "Switch" : "Connect"}
-                    </button>
-                  </div>
-                )}
-                {dueFollowupStats.due3Leads.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const dueIds = dueFollowupStats.due3Leads.map((l) => l.id);
-                      const firstDue = dueFollowupStats.due3Leads[0];
-                      const daysAgo = getDaysSinceUpdate(firstDue);
-                      const nextStep: SequenceStep = daysAgo >= 14 ? "day14" : daysAgo >= 7 ? "day7" : "day3";
-                      setLocalFollowupQueueIds(dueIds);
-                      pendingFollowUpRef.current = { leadId: firstDue.id, step: nextStep };
-                      handleLeadChange(firstDue.id);
-                      const d = buildLocalDraft(firstDue, selectedTemplate, nextStep, pitchStyle);
-                      setEmailDraft(d.emailDraft);
-                      setSequenceStep(nextStep);
-                      setStudioMode("desk");
-                      showNotice(`Loaded ${dueIds.length} overdue prospect(s) into Pitch Desk follow-up queue.`);
-                    }}
-                    className="bg-amber-600 hover:bg-amber-700 text-white font-semibold py-1.5 px-3 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                  >
-                    <Send className="w-3.5 h-3.5" />
-                    Launch Due Follow-Ups ({dueFollowupStats.due3Leads.length})
-                  </button>
-                )}
-
-                <select
-                  value={trackerStage}
-                  onChange={(e) => setTrackerStage(e.target.value)}
-                  className="bg-slate-50 border border-slate-200 rounded-lg py-1.5 px-2.5 text-xs font-medium text-slate-800 cursor-pointer"
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2 shrink-0">
+              {filteredTrackerLeads.length > 0 && (
+                <button
+                  type="button"
+                  onClick={handleExportTrackerCsv}
+                  className="bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold py-2 px-3 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
-                  <option value="All">All Contacted Stages</option>
-                  <option value="bounced">Bounced (Gmail)</option>
-                  <option value="due_3plus">Due Follow-Up (3+ Days)</option>
-                  <option value="due_7plus">Overdue Follow-Up (7+ Days)</option>
-                  <option value="due_followup">Sent (All Follow-Up)</option>
-                  <option value={LeadStatus.SENT}>Sent</option>
-                  <option value={LeadStatus.REPLIED}>Replied</option>
-                  <option value={LeadStatus.BOOKED}>Booked Call</option>
-                  <option value={LeadStatus.WON}>Closed Won</option>
-                </select>
+                  <Download className="w-3.5 h-3.5" />
+                  Export CSV
+                </button>
+              )}
+              {onCheckGmailDeliveryReport && (
+                <button
+                  type="button"
+                  disabled={checkingDelivery}
+                  onClick={() => void handleCheckDeliveryReport()}
+                  className="bg-indigo-600 hover:bg-indigo-700 disabled:opacity-60 text-white font-semibold py-2 px-4 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  {checkingDelivery ? (
+                    <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  ) : (
+                    <RefreshCw className="w-3.5 h-3.5" />
+                  )}
+                  {checkingDelivery ? "Checking Gmail..." : "Check Delivery & Replies"}
+                </button>
+              )}
+            </div>
+          </div>
 
-                <div className="relative w-full sm:w-56">
-                  <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
-                  <input
-                    type="text"
-                    value={trackerSearch}
-                    onChange={(e) => setTrackerSearch(e.target.value)}
-                    placeholder="Search company, owner, email..."
-                    className="w-full bg-slate-50 border border-slate-200 rounded-lg py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
-                  />
-                </div>
-              </div>
+          {deliveryError && (
+            <div className="px-5 py-2.5 border-b border-rose-200 bg-rose-50 flex items-center gap-2 text-xs text-rose-800">
+              <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
+              <span>{deliveryError}</span>
+            </div>
+          )}
+
+          {/* Flat Hairline-Divided Summary Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 divide-y sm:divide-y-0 sm:divide-x divide-slate-200 border-b border-slate-200 bg-slate-50/40">
+            <div className="px-5 py-3.5">
+              <p className="text-xs text-slate-500">
+                {deliveryReport ? "Confirmed sent" : "Total contacted"}
+              </p>
+              <p className="text-xl font-bold text-slate-900 tabular-nums mt-0.5">
+                {deliveryReport ? deliverySets.sent.size : contactedLeads.length}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs text-slate-500">Bounced</p>
+              <p
+                className={`text-xl font-bold tabular-nums mt-0.5 ${
+                  deliveryReport && deliverySets.bounced.size > 0
+                    ? "text-rose-700"
+                    : "text-slate-900"
+                }`}
+              >
+                {deliveryReport ? deliverySets.bounced.size : "—"}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs text-slate-500">
+                {deliveryReport ? "Replied in Gmail" : "Replied / Booked"}
+              </p>
+              <p
+                className={`text-xl font-bold tabular-nums mt-0.5 ${
+                  (deliveryReport ? deliverySets.replied.size : dueFollowupStats.repliedOrBooked) > 0
+                    ? "text-emerald-700"
+                    : "text-slate-900"
+                }`}
+              >
+                {deliveryReport ? deliverySets.replied.size : dueFollowupStats.repliedOrBooked}
+              </p>
+            </div>
+            <div className="px-5 py-3.5">
+              <p className="text-xs text-slate-500">Due 3+ days</p>
+              <p
+                className={`text-xl font-bold tabular-nums mt-0.5 ${
+                  dueFollowupStats.due3Leads.length > 0 ? "text-amber-700" : "text-slate-900"
+                }`}
+              >
+                {dueFollowupStats.due3Leads.length}
+              </p>
+            </div>
+          </div>
+
+          {/* Segmented Stage Filter Tabs & Search */}
+          <div className="px-5 py-3 border-b border-slate-200 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div className="flex items-center gap-1 p-1 bg-slate-100 rounded-lg overflow-x-auto max-w-full">
+              {[
+                { id: "All", label: "All", count: trackerTabCounts.all },
+                { id: LeadStatus.SENT, label: "Sent", count: trackerTabCounts.sent },
+                { id: "due_3plus", label: "Due 3d+", count: trackerTabCounts.due3 },
+                { id: "bounced", label: "Bounced", count: trackerTabCounts.bounced },
+                { id: LeadStatus.REPLIED, label: "Replied", count: trackerTabCounts.replied },
+                { id: LeadStatus.BOOKED, label: "Booked", count: trackerTabCounts.booked },
+              ].map((tab) => {
+                const active = trackerStage === tab.id;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => setTrackerStage(tab.id)}
+                    className={`px-3 py-1.5 text-xs font-semibold rounded-md transition cursor-pointer whitespace-nowrap tabular-nums ${
+                      active
+                        ? "bg-white text-slate-900 shadow-xs"
+                        : "text-slate-600 hover:text-slate-900"
+                    }`}
+                  >
+                    {tab.label} ({tab.count})
+                  </button>
+                );
+              })}
             </div>
 
-            {deliveryError && (
-              <div className="flex items-center gap-2 text-xs text-rose-800 bg-rose-50 border border-rose-200 rounded-lg px-3 py-2">
-                <AlertTriangle className="w-3.5 h-3.5 shrink-0 text-rose-600" />
-                <span>{deliveryError}</span>
-              </div>
-            )}
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-xs">
-              <div className="bg-slate-50 border border-slate-200/80 rounded-lg px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-slate-500">
-                  {deliveryReport ? "Sent (Confirmed)" : "Total Contacted"}
-                </p>
-                <p className="text-lg font-bold text-slate-900 tabular-nums mt-0.5">
-                  {deliveryReport ? deliverySets.sent.size : contactedLeads.length}
-                </p>
-              </div>
-              <div className="bg-rose-50/60 border border-rose-200/80 rounded-lg px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-rose-800">Bounced</p>
-                <p className="text-lg font-bold text-rose-700 tabular-nums mt-0.5">
-                  {deliveryReport ? deliverySets.bounced.size : "-"}
-                </p>
-              </div>
-              <div className="bg-emerald-50/60 border border-emerald-200/80 rounded-lg px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-800">Replied (Gmail)</p>
-                <p className="text-lg font-bold text-emerald-700 tabular-nums mt-0.5">
-                  {deliveryReport ? deliverySets.replied.size : dueFollowupStats.repliedOrBooked}
-                </p>
-              </div>
-              <div className="bg-amber-50/70 border border-amber-200/80 rounded-lg px-3.5 py-2.5">
-                <p className="text-[11px] font-semibold uppercase tracking-wide text-amber-800">Due 3d+ Follow-Up</p>
-                <p className="text-lg font-bold text-amber-700 tabular-nums mt-0.5">{dueFollowupStats.due3Leads.length}</p>
-              </div>
+            <div className="relative w-full lg:w-64 shrink-0">
+              <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2" />
+              <input
+                type="text"
+                value={trackerSearch}
+                onChange={(e) => setTrackerSearch(e.target.value)}
+                placeholder="Search company, owner, email..."
+                className="w-full bg-slate-50 border border-slate-200 rounded-lg py-1.5 pl-8 pr-3 text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+              />
             </div>
           </div>
 
           {filteredTrackerLeads.length === 0 ? (
-            <div className="p-10 text-center space-y-2">
-              <Mail className="w-7 h-7 text-slate-400 mx-auto" />
+            <div className="py-12 px-6 text-center space-y-2.5">
+              <Mail className="w-7 h-7 text-slate-300 mx-auto" />
               <p className="text-sm font-semibold text-slate-900">
                 {contactedLeads.length === 0
                   ? "No outreach sent yet"
-                  : "No contacted businesses match your filter"}
+                  : "No contacted businesses match this filter"}
               </p>
               <p className="text-xs text-slate-500 max-w-md mx-auto">
-                Send via Gmail, Contact Form, or DM from Pitch Desk and prospects appear here
-                automatically with Day 3 &amp; Day 7 follow-up buttons.
+                {contactedLeads.length === 0
+                  ? "Send via Gmail or mark a contact as sent from Pitch Desk to track replies and follow-ups here."
+                  : "Try switching filter tabs or clearing your search box."}
               </p>
+              <div className="pt-1">
+                {contactedLeads.length === 0 ? (
+                  <button
+                    type="button"
+                    onClick={() => setStudioMode("desk")}
+                    className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg text-xs cursor-pointer"
+                  >
+                    Go to Pitch Desk
+                  </button>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTrackerStage("All");
+                      setTrackerSearch("");
+                    }}
+                    className="bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer"
+                  >
+                    Reset Filters
+                  </button>
+                )}
+              </div>
             </div>
           ) : (
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-200 bg-slate-50 text-[11px] font-semibold text-slate-600 uppercase tracking-wider">
-                    <th className="py-2.5 px-4">Business &amp; Location</th>
+                  <tr className="border-b border-slate-200 bg-slate-50/70 text-[11px] font-semibold text-slate-500">
+                    <th className="py-2.5 px-5">Business</th>
                     <th className="py-2.5 px-3">Recipient</th>
-                    <th className="py-2.5 px-3">Last Subject / Channel</th>
-                    <th className="py-2.5 px-3 text-right">Age</th>
-                    <th className="py-2.5 px-3">Stage</th>
-                    <th className="py-2.5 px-4 text-right">Follow-Up Actions</th>
+                    <th className="py-2.5 px-3">Message Sent</th>
+                    <th className="py-2.5 px-3 text-right">Sent Date</th>
+                    <th className="py-2.5 px-3">Status</th>
+                    <th className="py-2.5 px-5 text-right">Details</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-100 text-xs">
@@ -2219,158 +2339,131 @@ function OutreachCampaigns({
                     const isSentGmail = Boolean(leadEmailLower && deliverySets.sent.has(leadEmailLower));
                     const bounceHint = deliveryReport?.bounceDetails?.[leadEmailLower];
                     const replyHint = deliveryReport?.replyDetails?.[leadEmailLower];
+                    const sentIso = sLead.updatedAt || sLead.createdAt;
                     return (
                       <tr key={sLead.id} className="hover:bg-slate-50/70 transition">
-                        <td className="py-3 px-4">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <p className="font-bold text-slate-900">{sLead.companyName}</p>
+                        <td className="py-3 px-5">
+                          <button
+                            type="button"
+                            onClick={() => openSentDetail(sLead)}
+                            className="font-semibold text-slate-900 hover:text-indigo-700 hover:underline text-left cursor-pointer"
+                          >
+                            {sLead.companyName}
+                          </button>
+                          <p className="text-[11px] text-slate-500 mt-0.5">
+                            {[sLead.city, sLead.state].filter(Boolean).join(", ")}
+                            {sLead.specialty ? ` · ${sLead.specialty}` : ""}
                             {isBounced && (
                               <span
+                                className="text-rose-700 font-semibold"
                                 title={bounceHint || "Delivery failed (bounced)"}
-                                className="text-[10px] font-bold text-rose-700 bg-rose-50 border border-rose-200 px-1.5 py-0.5 rounded"
                               >
-                                Bounced
+                                {" · "}Bounced
                               </span>
                             )}
                             {!isBounced && isRepliedGmail && (
                               <span
+                                className="text-emerald-700 font-semibold"
                                 title={replyHint || "Reply received in Gmail inbox"}
-                                className="text-[10px] font-bold text-emerald-700 bg-emerald-50 border border-emerald-200 px-1.5 py-0.5 rounded"
                               >
-                                Replied
+                                {" · "}Replied in Gmail
                               </span>
                             )}
                             {!isBounced && !isRepliedGmail && isSentGmail && (
-                              <span className="text-[10px] font-semibold text-indigo-700 bg-indigo-50 border border-indigo-200 px-1.5 py-0.5 rounded">
-                                Sent
+                              <span className="text-indigo-700 font-medium">
+                                {" · "}Delivered
                               </span>
                             )}
-                          </div>
-                          <p className="text-[11px] text-slate-500">
-                            {sLead.city}, {sLead.state} · {sLead.specialty}
                           </p>
-                          {(isBounced && bounceHint) && (
-                            <p className="text-[10px] text-rose-600 truncate max-w-[260px] mt-0.5" title={bounceHint}>
+                          {isBounced && bounceHint && (
+                            <p
+                              className="text-[11px] text-rose-600 truncate max-w-[260px] mt-0.5"
+                              title={bounceHint}
+                            >
                               {bounceHint}
                             </p>
                           )}
-                          {(!isBounced && isRepliedGmail && replyHint) && (
-                            <p className="text-[10px] text-emerald-700 truncate max-w-[260px] mt-0.5" title={replyHint}>
+                          {!isBounced && isRepliedGmail && replyHint && (
+                            <p
+                              className="text-[11px] text-emerald-700 truncate max-w-[260px] mt-0.5"
+                              title={replyHint}
+                            >
                               {replyHint}
                             </p>
                           )}
                         </td>
                         <td className="py-3 px-3">
-                          <p className="font-medium text-slate-800">
-                            {isRealOwnerName(sLead.ownerName)
-                              ? sLead.ownerName
-                              : "Owner unverified"}
+                          <p className={isRealOwnerName(sLead.ownerName) ? "font-medium text-slate-800" : "text-slate-400"}>
+                            {isRealOwnerName(sLead.ownerName) ? sLead.ownerName : "No owner name"}
                           </p>
-                          <p className="font-mono text-[11px] text-indigo-700">
-                            {sLead.email || "Free channel outreach"}
+                          <p className="font-mono text-[11px] text-slate-600">
+                            {sLead.email || "Free channel"}
                           </p>
                         </td>
-                        <td className="py-3 px-3 max-w-[240px]">
-                          <p className="truncate text-slate-700">
-                            {parsedSubj || "Contacted via Pitch Desk"}
-                          </p>
+                        <td className="py-3 px-3 max-w-[280px]">
+                          <button
+                            type="button"
+                            onClick={() => openSentDetail(sLead)}
+                            className="text-left text-slate-700 hover:text-indigo-700 hover:underline max-w-full cursor-pointer block truncate"
+                            title="Click to read full sent email"
+                          >
+                            {parsedSubj || (act?.emailDraft ? "View sent message" : "Sent via Pitch Desk")}
+                          </button>
+                          {sLead.notes && (
+                            <p className="text-[11px] text-slate-400 truncate mt-0.5">
+                              Note: {sLead.notes}
+                            </p>
+                          )}
                         </td>
-                        <td className="py-3 px-3 text-right font-mono tabular-nums">
-                          <span
-                            className={
+                        <td className="py-3 px-3 text-right whitespace-nowrap">
+                          <p className="text-xs font-medium text-slate-700 tabular-nums">
+                            {formatSentDateLabel(sentIso)}
+                          </p>
+                          <p
+                            className={`text-[11px] tabular-nums ${
                               sLead.status === LeadStatus.SENT && daysAgo >= 3
-                                ? "font-bold text-amber-700"
-                                : "text-slate-600"
-                            }
+                                ? "text-amber-700 font-medium"
+                                : "text-slate-400"
+                            }`}
                           >
-                            {daysAgo === 0 ? "Today" : `${daysAgo}d`}
-                          </span>
+                            {daysAgo === 0 ? "Today" : `${daysAgo}d ago`}
+                          </p>
                         </td>
-                        <td className="py-3 px-3">
-                          <select
-                            value={sLead.status}
-                            onChange={(e) =>
-                              onUpdateLeadStatus(sLead.id, e.target.value as LeadStatus)
-                            }
-                            className="bg-slate-50 border border-slate-200 rounded-md py-1 px-2 text-xs font-semibold text-slate-800 cursor-pointer"
-                          >
-                            {Object.values(LeadStatus).map((st) => (
-                              <option key={st} value={st}>
-                                {st}
-                              </option>
-                            ))}
-                          </select>
-                        </td>
-                        <td className="py-3 px-4 text-right whitespace-nowrap">
-                          <div className="inline-flex items-center gap-1.5">
+                        <td className="py-3 px-3 whitespace-nowrap">
+                          <div className="flex items-center gap-1.5">
+                            <select
+                              value={sLead.status}
+                              onChange={(e) =>
+                                onUpdateLeadStatus(sLead.id, e.target.value as LeadStatus)
+                              }
+                              className="bg-white border border-slate-200 rounded-md py-1 px-2 text-xs font-medium text-slate-800 cursor-pointer"
+                            >
+                              {Object.values(LeadStatus).map((st) => (
+                                <option key={st} value={st}>
+                                  {st}
+                                </option>
+                              ))}
+                            </select>
                             {isRepliedGmail && sLead.status === LeadStatus.SENT && (
                               <button
                                 type="button"
                                 onClick={() => onUpdateLeadStatus(sLead.id, LeadStatus.REPLIED)}
-                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1 px-2 rounded-md cursor-pointer"
+                                className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1 px-2 rounded-md text-[11px] cursor-pointer"
                               >
                                 Mark Replied
                               </button>
                             )}
-                            <button
-                              type="button"
-                              onClick={() => {
-                                pendingFollowUpRef.current = { leadId: sLead.id, step: "day3" };
-                                handleLeadChange(sLead.id);
-                                const d3 = buildLocalDraft(
-                                  sLead,
-                                  selectedTemplate,
-                                  "day3",
-                                  pitchStyle
-                                );
-                                setEmailDraft(d3.emailDraft);
-                                setSequenceStep("day3");
-                                setStudioMode("desk");
-                              }}
-                              className="bg-slate-50 hover:bg-indigo-50 border border-slate-200 hover:border-indigo-200 text-slate-700 hover:text-indigo-700 font-semibold py-1 px-2.5 rounded-md cursor-pointer"
-                            >
-                              Day 3
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                pendingFollowUpRef.current = { leadId: sLead.id, step: "day7" };
-                                handleLeadChange(sLead.id);
-                                const d7 = buildLocalDraft(
-                                  sLead,
-                                  selectedTemplate,
-                                  "day7",
-                                  pitchStyle
-                                );
-                                setEmailDraft(d7.emailDraft);
-                                setSequenceStep("day7");
-                                setStudioMode("desk");
-                              }}
-                              className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1 px-2.5 rounded-md cursor-pointer"
-                            >
-                              Day 7
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => {
-                                pendingFollowUpRef.current = { leadId: sLead.id, step: "day14" };
-                                handleLeadChange(sLead.id);
-                                const d14 = buildLocalDraft(
-                                  sLead,
-                                  selectedTemplate,
-                                  "day14",
-                                  pitchStyle
-                                );
-                                setEmailDraft(d14.emailDraft);
-                                setSequenceStep("day14");
-                                setStudioMode("desk");
-                              }}
-                              className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1 px-2.5 rounded-md inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              Day 14
-                              <ArrowRight className="w-3 h-3" />
-                            </button>
                           </div>
+                        </td>
+                        <td className="py-3 px-5 text-right whitespace-nowrap">
+                          <button
+                            type="button"
+                            onClick={() => openSentDetail(sLead)}
+                            className="bg-white hover:bg-slate-50 border border-slate-200 hover:border-indigo-300 text-slate-700 hover:text-indigo-700 font-semibold py-1.5 px-3 rounded-md text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                          >
+                            <Eye className="w-3.5 h-3.5" />
+                            View Sent
+                          </button>
                         </td>
                       </tr>
                     );
@@ -3037,6 +3130,21 @@ function OutreachCampaigns({
                     {/* CHANNEL 1: EMAIL COMPOSER */}
                     {activeChannel === "email" && (
                       <div className="p-4 sm:p-5 space-y-4">
+                        {sentStatuses.has(activeLead.status) && (
+                          <div className="bg-slate-50 border border-slate-300 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-slate-800">
+                            <span>
+                              Already contacted (<strong>{activeLead.status}</strong> ·{" "}
+                              {formatSentDateLabel(activeLead.updatedAt || activeLead.createdAt)}). Avoid re-sending the same intro email.
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => openSentDetail(activeLead)}
+                              className="bg-white border border-slate-300 hover:border-indigo-300 text-indigo-700 font-semibold py-1 px-2.5 rounded-md text-xs shrink-0 cursor-pointer"
+                            >
+                              View Sent Record
+                            </button>
+                          </div>
+                        )}
                         {!hasLeadEmail(activeLead) && (
                           <div className="bg-amber-50 border border-amber-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-950">
                             <span>
@@ -3247,7 +3355,7 @@ function OutreachCampaigns({
                                   <strong className="text-slate-800">
                                     {senderProfile.senderName || "Md Asraf Ali, MBA"}
                                   </strong>{" "}
-                                  &lt;{senderProfile.senderEmail || ASRAF_DEFAULT_LINKS.email}&gt;
+                                  &lt;{gmailSenderEmail || senderProfile.senderEmail || ASRAF_DEFAULT_LINKS.email}&gt;
                                 </span>
                                 <span className="font-mono">
                                   To: {activeLead.email || "(Verify email or send via free channel)"}
@@ -3299,10 +3407,10 @@ function OutreachCampaigns({
                               <button
                                 type="button"
                                 onClick={() => openDirectSendDialog()}
-                                className="text-xs bg-slate-900 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                                className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                               >
                                 <Send className="w-3.5 h-3.5" />
-                                Direct Send (Gmail)
+                                Send via Gmail
                               </button>
                             )}
                             <a
@@ -3310,9 +3418,9 @@ function OutreachCampaigns({
                               target="_blank"
                               rel="noopener noreferrer"
                               onClick={() => handleLogEmailLaunch("Gmail", false)}
-                              className="text-xs bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 px-4 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+                              className="text-xs bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
                             >
-                              <ExternalLink className="w-3.5 h-3.5" />
+                              <ExternalLink className="w-3.5 h-3.5 text-slate-500" />
                               Open Gmail Tab
                             </a>
                             {filteredQueueLeads.length > 1 && (
@@ -3321,19 +3429,18 @@ function OutreachCampaigns({
                                 target="_blank"
                                 rel="noopener noreferrer"
                                 onClick={() => handleLogEmailLaunch("Gmail", true)}
-                                className="text-xs bg-emerald-700 hover:bg-emerald-800 text-white font-semibold py-2 px-3.5 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+                                className="text-xs bg-white hover:bg-slate-50 border border-slate-200 text-slate-800 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
                               >
-                                <Send className="w-3.5 h-3.5" />
                                 Gmail &amp; Next
-                                <ChevronRight className="w-3.5 h-3.5" />
+                                <ChevronRight className="w-3.5 h-3.5 text-slate-500" />
                               </a>
                             )}
                             <a
                               href={getMailtoHref()}
                               onClick={() => handleLogEmailLaunch("Mail App", false)}
-                              className="text-xs bg-slate-100 hover:bg-slate-200 text-slate-800 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
+                              className="text-xs bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 whitespace-nowrap"
                             >
-                              <Mail className="w-3.5 h-3.5" />
+                              <Mail className="w-3.5 h-3.5 text-slate-500" />
                               Mail App
                             </a>
                             <button
@@ -3341,7 +3448,7 @@ function OutreachCampaigns({
                                 copyText(emailDraft, "email", "Email copied to clipboard")
                               }
                               type="button"
-                              className="text-xs bg-white hover:bg-slate-50 border border-slate-200 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                              className="text-xs bg-white hover:bg-slate-50 border border-slate-200 text-slate-700 font-semibold py-2 px-3 rounded-lg inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                             >
                               {copiedKey === "email" ? (
                                 <Check className="w-3.5 h-3.5 text-emerald-600" />
@@ -3356,7 +3463,7 @@ function OutreachCampaigns({
                             <button
                               onClick={() => handleMarkAsSent(false)}
                               type="button"
-                              className="bg-white border border-slate-200 hover:border-slate-300 text-slate-800 font-semibold py-2 px-3 rounded-lg transition text-xs cursor-pointer whitespace-nowrap"
+                              className="bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold py-2 px-3 rounded-lg transition text-xs cursor-pointer whitespace-nowrap"
                             >
                               Mark Sent
                             </button>
@@ -3364,7 +3471,7 @@ function OutreachCampaigns({
                               <button
                                 onClick={() => handleMarkAsSent(true)}
                                 type="button"
-                                className="bg-slate-900 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg transition text-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                                className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-2 px-3.5 rounded-lg transition text-xs inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
                               >
                                 Mark Sent &amp; Next
                                 <ChevronRight className="w-3.5 h-3.5" />
@@ -4219,6 +4326,232 @@ function OutreachCampaigns({
           onNotify={showNotice}
         />
       )}
+      {/* READ-ONLY SENT EMAIL DETAIL MODAL */}
+      {previewSentLead && (() => {
+        const liveLead = savedLeads.find((l) => l.id === previewSentLead.id) || previewSentLead;
+        const act = activityByLeadId.get(liveLead.id);
+        const parsed = act?.emailDraft ? parseSubjectAndBody(act.emailDraft) : { subject: "", body: "" };
+        const leadEmailLower = String(liveLead.email || "").trim().toLowerCase();
+        const isBounced = Boolean(leadEmailLower && deliverySets.bounced.has(leadEmailLower));
+        const isRepliedGmail = Boolean(leadEmailLower && deliverySets.replied.has(leadEmailLower));
+        const isSentGmail = Boolean(leadEmailLower && deliverySets.sent.has(leadEmailLower));
+        const bounceHint = deliveryReport?.bounceDetails?.[leadEmailLower];
+        const replyHint = deliveryReport?.replyDetails?.[leadEmailLower];
+        const daysAgo = getDaysSinceUpdate(liveLead);
+        const showFollowUpOption = liveLead.status === LeadStatus.SENT && daysAgo >= 3;
+        const recommendedStep: SequenceStep = daysAgo >= 14 ? "day14" : daysAgo >= 7 ? "day7" : "day3";
+        const sentWhen = formatSentDateTimeLabel(liveLead.updatedAt || liveLead.createdAt);
+
+        const handleSaveSentNote = async () => {
+          if (!onUpdateLeadNotes) return;
+          setSavingSentModalNote(true);
+          try {
+            await onUpdateLeadNotes(liveLead.id, sentModalNote);
+            showNotice("Note saved.");
+          } finally {
+            setSavingSentModalNote(false);
+          }
+        };
+
+        return (
+          <div
+            className="fixed inset-0 z-50 bg-slate-950/50 flex items-center justify-center p-4"
+            onClick={() => setPreviewSentLead(null)}
+            role="dialog"
+            aria-modal="true"
+            aria-label="Sent email details"
+          >
+            <div
+              className="bg-white border border-slate-200 rounded-xl max-w-xl w-full max-h-[90vh] flex flex-col shadow-2xl overflow-hidden"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="px-5 py-4 border-b border-slate-200 flex items-start justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-medium text-slate-500">
+                    Sent record · {sentWhen} ({daysAgo === 0 ? "Today" : `${daysAgo}d ago`})
+                  </p>
+                  <h3 className="text-base font-bold text-slate-900 truncate mt-0.5">
+                    {liveLead.companyName}
+                  </h3>
+                  <p className="text-xs text-slate-500 mt-0.5 truncate">
+                    {[liveLead.city, liveLead.state].filter(Boolean).join(", ")}
+                    {liveLead.specialty ? ` · ${liveLead.specialty}` : ""}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSentLead(null)}
+                  className="p-1 text-slate-400 hover:text-slate-700 cursor-pointer"
+                  aria-label="Close sent details"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+
+              <div className="p-5 space-y-4 overflow-y-auto text-xs">
+                {/* Delivery & Metadata Summary */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pb-3 border-b border-slate-100">
+                  <div>
+                    <p className="text-slate-500">To</p>
+                    <p className="font-mono text-slate-900 mt-0.5 break-all">
+                      {liveLead.email || "Free channel outreach"}
+                    </p>
+                    {isRealOwnerName(liveLead.ownerName) && (
+                      <p className="text-slate-500 mt-0.5">{liveLead.ownerName}</p>
+                    )}
+                  </div>
+                  <div>
+                    <p className="text-slate-500">From</p>
+                    <p className="font-mono text-slate-900 mt-0.5 break-all">
+                      {gmailSenderEmail || senderProfile.senderEmail || ASRAF_DEFAULT_LINKS.email}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="text-slate-500">Gmail delivery</p>
+                    <p
+                      className={`font-semibold mt-0.5 ${
+                        isBounced
+                          ? "text-rose-700"
+                          : isRepliedGmail
+                            ? "text-emerald-700"
+                            : isSentGmail
+                              ? "text-indigo-700"
+                              : "text-slate-600"
+                      }`}
+                    >
+                      {isBounced
+                        ? "Bounced"
+                        : isRepliedGmail
+                          ? "Replied in Gmail"
+                          : isSentGmail
+                            ? "Confirmed delivered to Sent"
+                            : deliveryReport
+                              ? "Not found in Gmail Sent (60d)"
+                              : "Not checked yet"}
+                    </p>
+                    {isBounced && bounceHint && (
+                      <p className="text-[11px] text-rose-600 mt-0.5">{bounceHint}</p>
+                    )}
+                    {!isBounced && isRepliedGmail && replyHint && (
+                      <p className="text-[11px] text-emerald-700 mt-0.5">{replyHint}</p>
+                    )}
+                  </div>
+                  <div>
+                    <label className="text-slate-500 block">Status</label>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <select
+                        value={liveLead.status}
+                        onChange={(e) =>
+                          onUpdateLeadStatus(liveLead.id, e.target.value as LeadStatus)
+                        }
+                        className="bg-white border border-slate-200 rounded-md py-1 px-2 text-xs font-medium text-slate-800 cursor-pointer"
+                      >
+                        {Object.values(LeadStatus).map((st) => (
+                          <option key={st} value={st}>
+                            {st}
+                          </option>
+                        ))}
+                      </select>
+                      {isRepliedGmail && liveLead.status === LeadStatus.SENT && (
+                        <button
+                          type="button"
+                          onClick={() => onUpdateLeadStatus(liveLead.id, LeadStatus.REPLIED)}
+                          className="bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-1 px-2 rounded-md text-[11px] cursor-pointer"
+                        >
+                          Mark Replied
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
+                {/* Read-Only Message Content */}
+                <div className="space-y-2">
+                  <div>
+                    <p className="text-slate-500">Subject</p>
+                    <p className="text-sm font-semibold text-slate-900 mt-0.5">
+                      {parsed.subject || "(No subject saved)"}
+                    </p>
+                  </div>
+                  <div className="bg-slate-50 border border-slate-200/80 rounded-lg p-3.5">
+                    <pre className="whitespace-pre-wrap font-sans text-slate-800 leading-relaxed text-[13px]">
+                      {parsed.body || act?.emailDraft || "This contact was marked as sent, with no saved email body."}
+                    </pre>
+                  </div>
+                </div>
+
+                {/* Inline Notes */}
+                {onUpdateLeadNotes && (
+                  <div className="space-y-1.5 pt-1">
+                    <div className="flex items-center justify-between">
+                      <label className="text-slate-600 font-semibold">Notes / Call Log</label>
+                      <button
+                        type="button"
+                        disabled={savingSentModalNote}
+                        onClick={() => void handleSaveSentNote()}
+                        className="text-indigo-700 hover:underline font-semibold cursor-pointer disabled:opacity-50"
+                      >
+                        {savingSentModalNote ? "Saving..." : "Save Note"}
+                      </button>
+                    </div>
+                    <textarea
+                      rows={2}
+                      value={sentModalNote}
+                      onChange={(e) => setSentModalNote(e.target.value)}
+                      placeholder="Add reply summary, call result, or follow-up reminder..."
+                      className="w-full bg-white border border-slate-200 rounded-lg p-2.5 text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="px-5 py-3 border-t border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      copyText(act?.emailDraft || "", "sent_preview", "Message copied")
+                    }
+                    className="bg-white border border-slate-200 hover:border-slate-300 text-slate-700 font-semibold py-1.5 px-3 rounded-lg text-xs inline-flex items-center gap-1.5 cursor-pointer"
+                  >
+                    <Copy className="w-3.5 h-3.5" />
+                    {copiedKey === "sent_preview" ? "Copied" : "Copy Message"}
+                  </button>
+                  {showFollowUpOption && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPreviewSentLead(null);
+                        pendingFollowUpRef.current = { leadId: liveLead.id, step: recommendedStep };
+                        handleLeadChange(liveLead.id);
+                        const d = buildLocalDraft(
+                          liveLead,
+                          selectedTemplate,
+                          recommendedStep,
+                          pitchStyle
+                        );
+                        setEmailDraft(d.emailDraft);
+                        setSequenceStep(recommendedStep);
+                        setStudioMode("desk");
+                      }}
+                      className="text-xs font-semibold text-indigo-700 hover:underline cursor-pointer"
+                    >
+                      Prepare {recommendedStep === "day14" ? "Day 14" : recommendedStep === "day7" ? "Day 7" : "Day 3"} Follow-Up
+                    </button>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setPreviewSentLead(null)}
+                  className="bg-slate-900 hover:bg-slate-800 text-white font-semibold py-1.5 px-4 rounded-lg text-xs cursor-pointer"
+                >
+                  Close
+                </button>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
     </div>
   );
 }

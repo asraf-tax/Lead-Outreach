@@ -896,7 +896,11 @@ export default function App() {
             <div className="flex items-center gap-1.5 pt-0.5">
               <button
                 type="button"
-                onClick={() => void connectGmailAccess(senderProfile.senderEmail || undefined)}
+                onClick={() =>
+                  void connectGmailAccess(
+                    hasGmailAccess ? undefined : senderProfile.senderEmail || undefined
+                  )
+                }
                 className="flex-1 py-1 px-2 rounded bg-indigo-600 hover:bg-indigo-500 text-white text-[11px] font-semibold transition cursor-pointer"
               >
                 {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
@@ -1310,7 +1314,11 @@ export default function App() {
                   <div className="flex items-center gap-2 shrink-0">
                     <button
                       type="button"
-                      onClick={() => void connectGmailAccess(profileForm.senderEmail || undefined)}
+                      onClick={() =>
+                        void connectGmailAccess(
+                          hasGmailAccess ? undefined : profileForm.senderEmail || undefined
+                        )
+                      }
                       className="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-1.5 px-3 rounded-lg text-xs cursor-pointer"
                     >
                       {hasGmailAccess ? "Switch Gmail" : "Connect Gmail"}
