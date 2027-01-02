@@ -160,9 +160,9 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (focus.startsWith("all services")) {
     return [
-      "Monthly QuickBooks Online / Xero bookkeeping, bank & credit card reconciliations, catch-up cleanup, and A/P-A/R tracking",
+      "Monthly bookkeeping across QuickBooks Online, Xero, Wave, and FreshBooks (general bookkeeping & construction job costing), catch-up cleanup, and A/P-A/R tracking",
       "Payroll, payroll tax support (941 / 940 / W-2), year-end close, and 1099-NEC readiness under one workflow",
-      "US business & personal tax prep (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S under an EA), plus job costing, POS/e-commerce sync, or trust/IOLTA accounting",
+      "US business & personal tax prep (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S in ProSeries/Drake under an EA), plus Buildertrend/JobTread, Restaurant365/Square, or MyCase/Clio/LEAP workflows",
     ];
   }
 
@@ -232,7 +232,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (specialty === "Restaurants & Cafes" || specialty === "Catering & Bakery") {
     return [
-      "Daily Toast/Square/Clover POS deposits & delivery app payouts not reconciling in QuickBooks",
+      "Daily Restaurant365, Square, Toast, or Clover POS deposits & delivery app payouts not reconciling in QuickBooks, Xero, Wave, or FreshBooks",
       "Separating merchant fees, discounts, and tips cleanly from gross restaurant sales",
       "Tracking weekly food & beverage COGS and prime cost across clean monthly statements",
     ];
@@ -256,7 +256,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (specialty === "Law Firms & Attorneys") {
     return [
-      "Reconciling IOLTA client trust / escrow accounts and resolving overdue escrow journal entries in QBO",
+      "Reconciling IOLTA client trust / escrow accounts across MyCase, Clio, LEAP, and QuickBooks Online, Xero, Wave, or FreshBooks",
       "Separating client retainer advances from earned legal fees across checking and credit card feeds",
       "Clean monthly A/P vendor tracking, A/R client billing aging, and audit-ready partner reports",
     ];
@@ -264,9 +264,9 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (specialty === "CPA, Tax & Accounting Firms") {
     return [
-      "Overflow monthly bookkeeping, bank reconciliations, and catch-up clean-ups before busy tax season",
-      "Preparing reconciled P&L, Balance Sheet, and 1099-NEC vendor packets ready for CPA review",
-      "Supporting white-label QuickBooks Online and Xero workflows with clear client consent and data security",
+      "Overflow client bookkeeping across QuickBooks Online, Xero, Wave, and FreshBooks before busy tax season",
+      "Preparing reconciled P&L, Balance Sheet, 1099-NEC packets, and Forms 1040 (Schedules C, E, F), 1065, 1120, 1120-S in ProSeries/Drake for review",
+      "Supporting white-label client files with clear client consent and data security (never direct filing)",
     ];
   }
 
@@ -292,7 +292,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (specialty === "General Contractor" || specialty === "Renovation & Remodeling") {
     return [
-      "Rebuilding Buildertrend / JobTread cost codes and cleaning up uncategorized job expenses in QBO",
+      "Both general bookkeeping and Buildertrend / JobTread job costing reconciled cleanly in QuickBooks Online, Xero, Wave, or FreshBooks",
       "Monthly WIP tracking, progress billing, retainage receivables, and draw reconciliations",
       "Tracking labor, materials, and subcontractor payouts per project instead of lump overhead",
     ];
@@ -6682,7 +6682,7 @@ app.post("/api/outreach/generate", async (req, res) => {
       senderProfile.defaultServiceFocus ||
       "QuickBooks Online Bookkeeping, Catch-Up Clean-Up & Reconciliation";
     const activeService = /^all services\b/i.test(rawActiveService)
-      ? "All Services: Full-Service Monthly Bookkeeping (QBO / Xero), Catch-Up & Clean-Up, Payroll & Payroll Tax (941 / W-2), US Business & Personal Tax Prep (Under EA), Year-End Close & 1099-NEC, CPA / Tax Firm Client-File Support, Construction Job Costing, POS / E-Commerce Reconciliation, Law IOLTA & Real Estate Trust / Escrow, and Full-Cycle A/P, A/R & Reporting"
+      ? "All Services: Full-Service Monthly Bookkeeping (QuickBooks Online, Xero, Wave, FreshBooks), General Construction Bookkeeping & Job Costing (Buildertrend / JobTread), Catch-Up & Clean-Up, Payroll & Payroll Tax (941 / 940 / W-2), US Business & Personal Tax Prep (ProSeries / Drake under EA), Year-End Close & 1099-NEC, CPA / Tax Firm Client-File Support, Restaurant365 / Square POS & E-Commerce Reconciliation, Law Firm IOLTA / Trust (MyCase, Clio, LEAP), and Full-Cycle A/P, A/R & Reporting"
       : rawActiveService;
 
     const ownerPromptLabel = hasUsableOwnerName(lead.ownerName)
@@ -6692,22 +6692,29 @@ app.post("/api/outreach/generate", async (req, res) => {
     const isCpa = isServerCpaOrTaxFirm(lead);
 
     const prompt = `You are an elite B2B outreach specialist writing for ${senderName} (${senderTitle}).
-    Verified Practice Credentials & Case Studies:
+    Verified Practice Credentials, Multi-Software Stack & Case Studies:
     - Certifications: QuickBooks Online Advanced Certified ProAdvisor, QuickBooks Online Certified, Xero Advisor Certified, A2X Certified, Buildium Platform Certified.
+    - Core Accounting Platforms (mention naturally, NOT just QBO): QuickBooks Online, Xero, Wave, and FreshBooks.
+    - Industry-Specific Software (USE ONLY what matches the target prospect's industry!):
+      * Construction & Trades (GC, Roofing, Plumbing, HVAC, Electrical, Renovation, Landscaping, etc.): **BOTH general bookkeeping AND job costing**, plus Buildertrend and JobTread.
+      * Law Firms & Attorneys: MyCase, Clio, and LEAP (+ IOLTA/trust accounting).
+      * Restaurants, Cafes, Catering & Bakery: Restaurant365 and Square.
+      * Retail, E-commerce, Salon/Spa, Fitness, Auto Repair, Field Service: Square POS where relevant.
+      * Tax Prep / CPA & Tax Firms: ProSeries and Drake.
     - Tax Experience: Has experience working with a US tax firm and currently works under an Enrolled Agent (EA).
     - Real Case Studies (use whichever matches the target industry naturally):
-      * Construction: Reviewed, coded & reconciled 2,195+ uncategorized transactions for America Home Renovation Inc.; Buildertrend/JobTread cost-code mapping.
-      * Restaurants: Automated daily Square POS sales sync into QBO and cleaned up 18 months of backlogged books in under 2 weeks.
-      * Trust & High-Complexity Cleanup: Resolved $159,000 in overdue escrow journal entries and brought multi-account checking/card reconciliations current.
+      * Construction: Reviewed, coded & reconciled 2,195+ uncategorized transactions for America Home Renovation Inc.; general bookkeeping and Buildertrend/JobTread job-costing setup.
+      * Restaurants: Automated daily Square POS & Restaurant365 workflows and cleaned up 18 months of backlogged books in under 2 weeks.
+      * Trust & High-Complexity Cleanup: Resolved $159,000 in overdue escrow journal entries and brought multi-account checking/card reconciliations current (familiar with MyCase, Clio, LEAP).
       * Cash Flow & A/R-A/P: Weekly A/R & A/P aging reports and payment matching improving invoice collections within month one.
     - CRITICAL TARGET DISTINCTION (${isCpa ? "CPA / TAX / ACCOUNTING FIRM" : "DIRECT BUSINESS"}):
       ${isCpa
         ? `* THIS PROSPECT IS A CPA, TAX, OR ACCOUNTING FIRM. Do NOT pitch doing ${lead.companyName}'s own internal books or taxes!
-      * Pitch supporting **their clients' files only**: client bookkeeping & reconciliations, client payroll & payroll tax support (941, 940, W-2, 1099-NEC), and tax return preparation by filling out specific IRS forms (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from the documents/info they provide for the firm's review.
+      * Pitch supporting **their clients' files only**: client bookkeeping across QuickBooks Online, Xero, Wave, and FreshBooks, client payroll & payroll tax support (941, 940, W-2, 1099-NEC), and tax return preparation in ProSeries or Drake by filling out specific IRS forms (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from the documents/info they provide for the firm's review.
       * NEVER claim the sender can file taxes directly! State clearly that they prepare/fill out forms for the firm's review.
       * Mention US tax firm experience and currently working under an Enrolled Agent (EA).`
         : `* THIS PROSPECT IS A REGULAR BUSINESS (NOT a CPA/Tax firm).
-      * Pitch handling **their** monthly bookkeeping, payroll & payroll tax (941, W-2, 1099-NEC), AND US personal and business tax return preparation (mentioning specific IRS forms such as Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) based on their provided documents.
+      * Pitch handling **their** monthly bookkeeping across QuickBooks Online, Xero, Wave, and FreshBooks (for Construction/Trades, explicitly mention **both general bookkeeping and job costing** with Buildertrend/JobTread; for Law mention MyCase, Clio, LEAP; for Restaurants mention Restaurant365 and Square; for Retail/Service POS mention Square), payroll & payroll tax (941, W-2, 1099-NEC), AND US personal and business tax return preparation (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S in ProSeries/Drake) based on their provided documents.
       * Mention US tax firm experience and currently working under an Enrolled Agent (EA).
       * NEVER claim to personally e-file directly as a licensed CPA/EA; frame tax work as preparation from provided documents under EA experience.`}
       * Do NOT pitch CFO advisory.
@@ -6903,6 +6910,26 @@ function generateLocalFallbackOutreach(
   const industry = String(lead?.specialty || "local business").toLowerCase();
   const system = String(lead?.bookkeepingSystem || "QuickBooks Online").trim();
   const isCpa = isServerCpaOrTaxFirm(lead);
+  const specLower = `${lead?.specialty || ""} ${company}`.toLowerCase();
+  const isConstruction =
+    /general contractor|contractor|construct|roof|plumb|hvac|electr|renovat|remodel|landscap|lawn|paint|floor|carpentr|mason|concrete|drywall|architecture|interior design/.test(specLower);
+  const isLaw = /law|attorney|legal|esquire|immigration|litigation/.test(specLower);
+  const isRestaurant = /restaurant|cafe|coffee|bakery|cater|bistro|diner|food truck|pizzeria/.test(specLower);
+  const isPosService =
+    !isRestaurant &&
+    /retail|e-?commerce|shopify|amazon|salon|spa|wellness|fitness|martial arts|vet|pet|childcare|tutoring|auto repair|detailing|cleaning|photography|event/.test(specLower);
+  const corePlatforms = "QuickBooks Online, Xero, Wave, FreshBooks";
+  const industryTools = isConstruction
+    ? "Buildertrend, JobTread"
+    : isLaw
+      ? "MyCase, Clio, LEAP"
+      : isRestaurant
+        ? "Restaurant365, Square"
+        : isPosService
+          ? "Square"
+          : "";
+  const bizSoftwareLine = industryTools ? `${corePlatforms} (${industryTools})` : corePlatforms;
+  const booksLabel = isConstruction ? "general bookkeeping and job costing" : "monthly bookkeeping";
   const hasOwner = hasUsableOwnerName(lead?.ownerName);
   const greeting = hasOwner
     ? `Hi ${String(lead.ownerName).trim().split(/\s+/)[0]},`
@@ -6917,14 +6944,21 @@ function generateLocalFallbackOutreach(
         `Client bookkeeping & tax prep for ${company}`,
         `Short note for ${company} in ${loc}`,
       ]
-    : [
-        `Quick question for ${company}`,
-        `${company} books, payroll & tax prep`,
-        `Short note about ${company} in ${loc}`,
-        `QuickBooks and tax prep for ${company}`,
-        `Monthly books for ${company}`,
-        `Bookkeeping & tax prep note for ${company}`,
-      ];
+    : isConstruction
+      ? [
+          `Bookkeeping & job costing for ${company}`,
+          `General books & job costing at ${company}`,
+          `${company} books, job costing & tax prep`,
+          `Short note about ${company} in ${loc}`,
+        ]
+      : [
+          `Quick question for ${company}`,
+          `${company} books, payroll & tax prep`,
+          `Short note about ${company} in ${loc}`,
+          `Bookkeeping and tax prep for ${company}`,
+          `Monthly books for ${company}`,
+          `Bookkeeping & tax prep note for ${company}`,
+        ];
 
   const ratingOpener =
     typeof lead?.rating === "number" && lead.rating >= 4.2 && (lead.userRatingCount || 0) >= 10
@@ -6940,21 +6974,23 @@ function generateLocalFallbackOutreach(
     : [
         ...(ratingOpener ? [ratingOpener] : []),
         `Came across ${company} in ${loc} while looking at growing ${industry} businesses.`,
-        `Quick question for you at ${company}: are your ${system} reconciliations completely up to date right now?`,
-        `Reaching out briefly to ${company} regarding monthly books, payroll, and upcoming tax prep.`,
+        isConstruction
+          ? `Quick question for you at ${company}: are both your general books and per-job costing staying synced and up to date right now?`
+          : `Quick question for you at ${company}: are your ${system} reconciliations completely up to date right now?`,
+        `Reaching out briefly to ${company} regarding ${booksLabel}, payroll, and upcoming tax prep.`,
         `Hope your week is going well at ${company} in ${loc}.`,
       ];
 
   const valueLines = isCpa
     ? [
-        `I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).`,
-        `Working under an EA with US tax firm experience, I support CPA and tax firms strictly with their clients' files: ${system} bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and preparing Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S for your team's final review and filing.`,
+        `I have US tax firm experience and currently work under an Enrolled Agent (EA). Working across ${corePlatforms}, plus ProSeries and Drake, I help firms with clients' bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).`,
+        `Working under an EA across ${corePlatforms} and ProSeries/Drake, I support CPA and tax firms strictly with their clients' files: bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and preparing Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S for your team's final review and filing.`,
       ]
     : [
-        `I work under an EA with US tax firm experience, helping ${industry} owners keep ${system} clean plus handle payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S).`,
-        `Alongside monthly bookkeeping and cleanup, I assist US business owners with payroll/payroll tax (941, W-2) and Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S prep from provided documents (currently working under an EA).`,
-        `I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience working under an EA, supporting monthly books, payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (1040, Schedules C, E, F, 1065, 1120, 1120-S).`,
-        `If you ever want one reliable person for ${system} bookkeeping, payroll/payroll tax (941, W-2), plus US tax prep (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S), I'd be glad to help.`,
+        `I work under an EA with US tax firm experience, helping ${industry} owners with ${booksLabel} across ${bizSoftwareLine}, plus payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S in ProSeries/Drake).`,
+        `Alongside ${booksLabel} and cleanup (${bizSoftwareLine}), I assist US business owners with payroll/payroll tax (941, W-2) and Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S prep in ProSeries/Drake from provided documents (working under an EA).`,
+        `Backed by US tax firm experience under an EA, I support ${booksLabel} (${bizSoftwareLine}), payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (1040, Schedules C, E, F, 1065, 1120, 1120-S in ProSeries/Drake).`,
+        `If you ever want one reliable person for ${booksLabel} (${bizSoftwareLine}), payroll/payroll tax (941, W-2), plus US tax prep (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S in ProSeries/Drake), I'd be glad to help.`,
       ];
 
   const ctas = isCpa
@@ -6992,8 +7028,8 @@ function generateLocalFallbackOutreach(
 
   const linkedinDraft = sanitizeHumanOutreachText(
     isCpa
-      ? `${greeting} Saw ${company} in ${loc} and wanted to connect. Working under an EA with US tax firm experience, I help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for review (${portfolioUrl}). Happy to connect.`
-      : `${greeting} Saw ${company} in ${loc} and wanted to connect. Working under an EA with US tax firm experience, I help ${industry} owners with clean ${system} bookkeeping, payroll/payroll tax (941/W-2), and US tax prep (1040, 1065, 1120, 1120-S) (${portfolioUrl}). Happy to connect.`
+      ? `${greeting} Saw ${company} in ${loc} and wanted to connect. Working under an EA across ${corePlatforms}, ProSeries, and Drake, I help CPA/tax firms with clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and Forms 1040 (Schedules C, E, F), 1065, 1120, 1120-S prep for review (${portfolioUrl}). Happy to connect.`
+      : `${greeting} Saw ${company} in ${loc} and wanted to connect. Working under an EA, I help ${industry} owners with ${booksLabel} (${bizSoftwareLine}), payroll/payroll tax (941/W-2), and US tax prep (1040, Schedules C, E, F, 1065, 1120, 1120-S in ProSeries/Drake) (${portfolioUrl}). Happy to connect.`
   );
 
   return {
@@ -7031,10 +7067,18 @@ function generateJobPitchFallback(
     { label: "QuickBooks Online", regex: /\b(quickbooks|qbo|qb online)\b/i },
     { label: "QuickBooks Desktop", regex: /\b(qb desktop|quickbooks desktop)\b/i },
     { label: "Xero", regex: /\bxero\b/i },
+    { label: "Wave", regex: /\bwave\b/i },
+    { label: "FreshBooks", regex: /\bfreshbooks\b/i },
     { label: "A2X", regex: /\ba2x\b/i },
     { label: "Buildium", regex: /\bbuildium\b/i },
     { label: "Buildertrend", regex: /\bbuildertrend\b/i },
     { label: "JobTread", regex: /\bjobtread\b/i },
+    { label: "MyCase", regex: /\bmycase\b/i },
+    { label: "Clio", regex: /\bclio\b/i },
+    { label: "LEAP", regex: /\bleap\b/i },
+    { label: "Restaurant365", regex: /\b(restaurant365|r365)\b/i },
+    { label: "ProSeries", regex: /\bproseries\b/i },
+    { label: "Drake Tax", regex: /\bdrake\b/i },
     { label: "Square / Toast POS", regex: /\b(square|toast|clover|pos)\b/i },
     { label: "Shopify / Amazon", regex: /\b(shopify|amazon|ecommerce|e-commerce|stripe)\b/i },
     { label: "Bank Reconciliation", regex: /\breconcil/i },
@@ -7234,11 +7278,12 @@ EXTRA CONTEXT:
 
 VERIFIED CREDENTIALS & CASE STUDIES (use ONLY what matches the JD, NEVER invent fake experience):
 - Certifications: QuickBooks Online Advanced Certified ProAdvisor, QuickBooks Online Certified, Xero Advisor Certified, A2X Certified, Buildium Platform Certified.
-- Construction: Reviewed, coded, and reconciled 2,195+ transactions for America Home Renovation Inc.; Buildertrend/JobTread cost-code mapping.
-- Restaurants: Automated daily Square POS sales sync into QBO and cleared 18 months of backlog in under 2 weeks.
-- Trust/Escrow Cleanup: Resolved $159,000 in overdue escrow journal entries and reconciled multi-account bank/card feeds for Schaffert Law Corp.
+- Multi-Software Experience: QuickBooks Online, Xero, Wave, FreshBooks (core accounting); Buildertrend & JobTread (construction general bookkeeping & job costing); MyCase, Clio & LEAP (law firms); Restaurant365 & Square (restaurants/POS); ProSeries & Drake (US tax preparation).
+- Construction: General bookkeeping and job costing; reviewed, coded, and reconciled 2,195+ transactions for America Home Renovation Inc. with Buildertrend/JobTread cost-code mapping.
+- Restaurants: Automated daily Square POS & Restaurant365 workflows and cleared 18 months of backlog in under 2 weeks.
+- Trust/Escrow Cleanup: Resolved $159,000 in overdue escrow journal entries and reconciled multi-account bank/card feeds for Schaffert Law Corp (familiar with MyCase, Clio, LEAP).
 - Cash Flow / Cleanup: Brought 14-18 months of backlogged books current in 2-3 weeks; weekly A/R & A/P aging to improve collections.
-- Tax & Payroll: Has US tax firm experience and currently works under an Enrolled Agent (EA); supports payroll/payroll tax (941, 940, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S) by filling out forms from provided documents (never claim direct tax e-filing).
+- Tax & Payroll: Has US tax firm experience and currently works under an Enrolled Agent (EA); supports payroll/payroll tax (941, 940, W-2, 1099-NEC) and US tax return preparation in ProSeries and Drake (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S) by filling out forms from provided documents (never claim direct tax e-filing).
 
 SENDER SIGNATURE:
 ${senderName}
@@ -7593,7 +7638,7 @@ COMPLETE APP CAPABILITIES ("actions" array):
 8. "batch_load_outreach": Load matching saved leads (specialty, city, status, requireEmail, limit) into Outreach queue.
 9. "outreach_configure": Switch studioMode ("desk"|"tracker"|"replies"|"proof_kit"), activeChannel ("email"|"contact_form"|"facebook_dm"|"instagram_dm"|"phone_sms"|"linkedin"), sequenceStep ("day1"|"day3"|"day7"|"day14"), pitchStyle ("diagnostic"|"proof_led"|"ultra_short"), templateId, includePortfolio/Upwork/Calendly, rebuildDraft.
 10. "outreach_lead_action": Fast controls in Outreach Studio (actionMode: "enrich_active_lead" | "next_lead" | "prev_lead" | "load_due_followups" | "mark_sent" | "mark_replied" | "mark_booked" | "copy_active_channel").
-11. "outreach_rewrite": Custom-rewrite any Outreach section ("email_subject" | "email_body" | "email_full" | "linkedin" | "contact_form" | "facebook_dm" | "instagram_dm" | "sms"). Keep emails short (55-85 words), unique per lead. Include specific IRS form numbers (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). Sign simply as Asraf followed by Accountant | Bookkeeper | US Tax Preparer (do NOT add Asraf Bookkeeping). If the target is a CPA/Tax/Accounting firm, pitch ONLY supporting their clients' files (never direct filing, never their own books). For other businesses, pitch their bookkeeping, payroll/payroll tax, and US tax return prep backed by US tax firm experience and currently working under an EA. Never use em-dash ("—"), en-dash ("–"), curly quotes, AI clichés, spam words, or "!".
+11. "outreach_rewrite": Custom-rewrite any Outreach section ("email_subject" | "email_body" | "email_full" | "linkedin" | "contact_form" | "facebook_dm" | "instagram_dm" | "sms"). Keep emails short (55-85 words), unique per lead. Mention multi-software accounting (QuickBooks Online, Xero, Wave, FreshBooks) and ONLY the matching industry tools: Construction (BOTH general bookkeeping AND job costing, Buildertrend/JobTread), Law (MyCase, Clio, LEAP), Restaurants (Restaurant365, Square), Retail/POS (Square), CPA/Tax (ProSeries, Drake). Include specific IRS form numbers (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). Sign simply as Asraf followed by Accountant | Bookkeeper | US Tax Preparer (do NOT add Asraf Bookkeeping). If the target is a CPA/Tax/Accounting firm, pitch ONLY supporting their clients' files (never direct filing, never their own books). For other businesses, pitch their bookkeeping, payroll/payroll tax, and US tax return prep backed by US tax firm experience and currently working under an EA. Never use em-dash ("—"), en-dash ("–"), curly quotes, AI clichés, spam words, or "!".
 12. "prepare_send_email": Open Gmail Confirmation popup to send email (leadId, companyQuery, toEmail, subject, body).
 13. "save_template": Create or update a template in Hook Library (mode: "create"|"update", name, subject, emailBody, linkedinMessage, specialtyFocus, serviceFocus, description).
 14. "delete_template": Delete custom template by templateId or templateNameQuery.

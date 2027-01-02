@@ -29,6 +29,7 @@ import {
   getBestFreeChannel,
   getContactFormUrl,
   getDirectoryLabel,
+  getIndustrySoftwareStack,
   getMatchedProofForSpecialty,
   getOwnerResearchLinks,
   hasFreeOutreachChannel,
@@ -1867,6 +1868,8 @@ function OutreachCampaigns({
         const sName = senderProfile.senderName || "Asraf";
         const sTitle = senderProfile.senderTitle || "Accountant | Bookkeeper | US Tax Preparer";
         const sEmail = senderProfile.senderEmail || ASRAF_DEFAULT_LINKS.email;
+        const stack = getIndustrySoftwareStack(target || "");
+        const toolTag = stack.industryTools ? ` (${stack.industryTools})` : "";
         const proofLine = getMatchedProofForSpecialty(target?.specialty).line;
 
         const objectionPlaybook = [
@@ -1875,28 +1878,28 @@ function OutreachCampaigns({
             label: "Objection: \"We already have a bookkeeper / CPA\"",
             context: "Position yourself as overflow catch-up or year-end reconciliation support without pushing away their CPA.",
             subject: `Re: Bookkeeping backup for ${comp}`,
-            body: `Hi ${firstName},\n\nGlad to hear you have support in place at ${comp}.\n\nMost of our clients actually keep their CPA for annual tax filings. Where we help is handling weekly ${sysName} reconciliations, catching up any backlog before tax season, and giving their CPA clean month-end P&L packets.\n\nHappy to share my portfolio (${resolvedPortfolioUrl}) so you have a QuickBooks Advanced ProAdvisor on standby whenever busy season hits.\n\nBest,\n${sName}\n${sTitle}`,
+            body: `Hi ${firstName},\n\nGlad to hear you have support in place at ${comp}.\n\nMost of my clients keep their CPA for annual tax filings. Where I help is handling ${stack.booksLabel} across ${stack.corePlatforms}${toolTag}, catching up any backlog before tax season, and giving their CPA clean month-end P&L packets.\n\nHappy to share my portfolio (${resolvedPortfolioUrl}) so you have experienced backup on standby whenever busy season hits.\n\nBest,\n${sName}\n${sTitle}`,
           },
           {
             id: "obj_pricing",
             label: "Question: \"What are your monthly rates / pricing?\"",
             context: "Anchor transparently around transaction volume & cleanup scope, then invite a 15-min diagnostic look.",
             subject: `Re: Monthly bookkeeping scope for ${comp}`,
-            body: `Hi ${firstName},\n\nThanks for asking! Most small ${target?.specialty?.toLowerCase() || "service"} clients we work with in ${cityName} fall between $500-$1,250/month depending on monthly bank/card volume, POS feeds, and whether any catch-up cleanup is needed.\n\nTo give you an exact flat monthly quote with zero guesswork, want to grab a quick 15-minute screen-share this week?\n\nDiagnostic calendar: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}\n${sEmail}`,
+            body: `Hi ${firstName},\n\nThanks for asking! Most small ${target?.specialty?.toLowerCase() || "service"} clients I work with in ${cityName} fall between $500-$1,250/month depending on monthly bank/card volume, ${stack.isConstruction ? "general books and job costing scope" : "POS feeds"}, and whether any catch-up cleanup is needed.\n\nTo give you an exact flat monthly quote with zero guesswork, want to grab a quick 15-minute screen-share this week?\n\nDiagnostic calendar: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}\n${sEmail}`,
           },
           {
             id: "obj_send_info",
             label: "Request: \"Send me some information by email\"",
-            context: "Send tight 3-bullet summary + 1 matched case study + portfolio link + low-friction call link.",
-            subject: `QuickBooks Online Portfolio & Case Study for ${comp}`,
+            context: "Send tight bullet summary + matched case study + software stack + portfolio link.",
+            subject: `Portfolio & Case Study for ${comp}`,
             body: target && isCpaOrTaxFirm(target)
-              ? `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview of how I support ${comp}'s client files (not your firm's own books):\n\n- Client monthly bookkeeping & reconciliations in ${sysName} (or Xero)\n- Client payroll & payroll tax support (941, 940, W-2, 1099-NEC)\n- Tax return prep by filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your firm's review (I do not file returns directly)\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA).\n\nPortfolio: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}`
-              : `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview for ${comp}:\n\n- Monthly bank, credit card & POS reconciliations in ${sysName} (or Xero)\n- Weekly A/P, A/R aging & vendor bill tracking\n- 2-3 week catch-up cleanups when months fall behind\n- Payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from your documents (US tax firm experience, currently working under an EA)\n\n${proofLine}\n\nYou can view work samples here: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}`,
+              ? `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview of how I support ${comp}'s client files (not your firm's own books):\n\n- Client bookkeeping & reconciliations across ${stack.corePlatforms}\n- Client payroll & payroll tax support (941, 940, W-2, 1099-NEC)\n- Tax return prep in ${stack.taxSoftware} by filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your firm's review (I do not file returns directly)\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA).\n\nPortfolio: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}`
+              : `Hi ${firstName},\n\nSure thing. Here is a quick 30-second overview for ${comp}:\n\n- ${stack.isConstruction ? "Both general bookkeeping and job costing" : "Monthly bank, credit card & POS reconciliations"} across ${stack.corePlatforms}${toolTag}\n- Weekly A/P, A/R aging & vendor bill tracking\n- 2-3 week catch-up cleanups when months fall behind\n- Payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep in ${stack.taxSoftware} (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from your documents (US tax firm experience, currently working under an EA)\n\n${proofLine}\n\nYou can view work samples here: ${resolvedPortfolioUrl}\nOr pick a 15-min window anytime here: ${resolvedCalendlyUrl}\n\nBest,\n${sName}\n${sTitle}`,
           },
           {
             id: "obj_busy_later",
             label: "Timing: \"Too busy right now / reach back next quarter\"",
-            context: "Respect their time, keep the door open, and offer a light QBO health-check later.",
+            context: "Respect their time, keep the door open, and offer a light health-check later.",
             subject: `Re: Following up next quarter for ${comp}`,
             body: `Hi ${firstName},\n\nTotally understand, things move fast at ${comp}.\n\nI'll make a quick note to check back next quarter. In the meantime, if month-end reconciliations start piling up, feel free to bookmark my portfolio (${resolvedPortfolioUrl}) or reply anytime.\n\nWishing you a smooth quarter ahead,\n${sName}\n${sTitle}`,
           },
@@ -1904,8 +1907,8 @@ function OutreachCampaigns({
             id: "obj_book_call",
             label: "Warm Reply: \"Open to a call, send your times\"",
             context: "Confirm agenda + send Calendly + set expectations for the 15-minute diagnostic.",
-            subject: `Re: 15-min QuickBooks diagnostic for ${comp}`,
-            body: `Hi ${firstName},\n\nSounds great! Looking forward to speaking with you about ${comp}.\n\nHere is my live calendar link so you can grab whichever 15-minute slot works best:\n${resolvedCalendlyUrl}\n\nOn the call we'll walk through how ${sysName} is currently set up, spot any reconciliation bottlenecks, and map out exact next steps.\n\nBest,\n${sName}\n${sTitle}\n${sEmail}`,
+            subject: `Re: 15-min bookkeeping diagnostic for ${comp}`,
+            body: `Hi ${firstName},\n\nSounds great! Looking forward to speaking with you about ${comp}.\n\nHere is my live calendar link so you can grab whichever 15-minute slot works best:\n${resolvedCalendlyUrl}\n\nOn the call we'll walk through how ${sysName}${toolTag} is currently set up, spot any reconciliation bottlenecks, and map out exact next steps.\n\nBest,\n${sName}\n${sTitle}\n${sEmail}`,
           },
         ];
 
