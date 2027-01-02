@@ -90,9 +90,14 @@ export default function BulkSendModal({
 
   const emailValidLeads = useMemo(
     () =>
-      leads.filter(
-        (l) => hasLeadEmail(l) && VALID_EMAIL_RE.test(String(l.email || "").trim())
-      ),
+      leads.filter((l) => {
+        const em = String(l.email || "").trim();
+        return (
+          hasLeadEmail(l) &&
+          VALID_EMAIL_RE.test(em) &&
+          !isLikelyCorruptedEmail(em, { website: l.website, companyName: l.companyName })
+        );
+      }),
     [leads]
   );
 
@@ -332,7 +337,10 @@ export default function BulkSendModal({
       const cleanSub = stripAiDashesAndTone(emailObj.subject).trim();
       const cleanBody = stripAiDashesAndTone(emailObj.body).trim();
       const toEmail = String(lead.email || "").trim();
-      const emailErr = isLikelyCorruptedEmail(toEmail);
+      const emailErr = isLikelyCorruptedEmail(toEmail, {
+        website: lead.website,
+        companyName: lead.companyName,
+      });
       if (emailErr) {
         failCount += 1;
         setStatuses((prev) => ({ ...prev, [lead.id]: "failed" }));

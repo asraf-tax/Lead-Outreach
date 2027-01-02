@@ -1379,7 +1379,7 @@ export default function App() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, firmName: e.target.value }))
                     }
-                    placeholder="e.g. Asraf Bookkeeping"
+                    placeholder="Optional (not shown in email signature)"
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>
@@ -1394,7 +1394,7 @@ export default function App() {
                     onChange={(e) =>
                       setProfileForm((p) => ({ ...p, senderTitle: e.target.value }))
                     }
-                    placeholder="QuickBooks Online Advanced Certified ProAdvisor"
+                    placeholder="Accountant | Bookkeeper | US Tax Preparer"
                     className="w-full bg-slate-50 border border-slate-200 rounded-lg py-2 px-3 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
                   />
                 </div>

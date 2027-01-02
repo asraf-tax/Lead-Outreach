@@ -22,6 +22,7 @@ import {
   hasFreeOutreachChannel,
   safeHttpUrl,
 } from "../utils/outreachChannels";
+import { isLikelyCorruptedEmail } from "../utils/deliverability";
 import { AgentController } from "../utils/agentTypes";
 import {
   SyncStatus,
@@ -58,6 +59,8 @@ import {
   Copy,
   Check,
   X,
+  AlertTriangle,
+  ShieldCheck,
 } from "lucide-react";
 
 const SHORT_DATE_FMT = new Intl.DateTimeFormat("en-US", {
@@ -171,6 +174,11 @@ function SavedLeads({
   const [confirmBulkDelete, setConfirmBulkDelete] = useState<boolean>(false);
   const [bulkBusy, setBulkBusy] = useState<boolean>(false);
   const [batchEnriching, setBatchEnriching] = useState<boolean>(false);
+  const [checkingBadEmails, setCheckingBadEmails] = useState<boolean>(false);
+  const [badEmailResults, setBadEmailResults] = useState<
+    Array<{ id: string; companyName: string; email: string; reason: string }>
+  >([]);
+  const [badEmailScanSummary, setBadEmailScanSummary] = useState<string | null>(null);
   const [autoScanRunning, setAutoScanRunning] = useState<boolean>(false);
   const [autoScanProgress, setAutoScanProgress] = useState<{
     done: number;
@@ -1305,6 +1313,113 @@ function SavedLeads({
     URL.revokeObjectURL(url);
   };
 
+  const localBadEmailMatches = React.useMemo(() => {
+    const out: Array<{ id: string; companyName: string; email: string; reason: string }> = [];
+    for (const l of savedLeads) {
+      const em = String(l.email || "").trim();
+      if (!em) continue;
+      const err = isLikelyCorruptedEmail(em, { website: l.website, companyName: l.companyName });
+      if (err) {
+        out.push({ id: l.id, companyName: l.companyName, email: em, reason: err });
+      }
+    }
+    return out;
+  }, [savedLeads]);
+
+  const activeBadEmails = React.useMemo(() => {
+    const byId = new Map<string, { id: string; companyName: string; email: string; reason: string }>();
+    localBadEmailMatches.forEach((item) => byId.set(item.id, item));
+    badEmailResults.forEach((item) => {
+      const stillExists = savedLeads.find(
+        (l) => l.id === item.id && String(l.email || "").trim().toLowerCase() === item.email.toLowerCase()
+      );
+      if (stillExists) byId.set(item.id, item);
+    });
+    return Array.from(byId.values());
+  }, [localBadEmailMatches, badEmailResults, savedLeads]);
+
+  const handleCheckBadEmails = async () => {
+    const withEmails = savedLeads.filter((l) => String(l.email || "").trim().length > 0);
+    if (withEmails.length === 0) {
+      setBadEmailScanSummary("No saved emails to check yet.");
+      return;
+    }
+    setCheckingBadEmails(true);
+    setBadEmailScanSummary(null);
+    const flagged: Array<{ id: string; companyName: string; email: string; reason: string }> = [];
+    try {
+      for (let i = 0; i < withEmails.length; i += 200) {
+        const chunk = withEmails.slice(i, i + 200);
+        const resp = await fetch("/api/leads/verify-emails", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            leads: chunk.map((l) => ({
+              id: l.id,
+              email: l.email,
+              website: l.website,
+              companyName: l.companyName,
+            })),
+          }),
+        });
+        const contentType = (resp.headers.get("content-type") || "").toLowerCase();
+        if (!resp.ok || !contentType.includes("application/json")) {
+          throw new Error("Server DNS check unavailable right now; showing pattern-based results.");
+        }
+        const data = await resp.json();
+        for (const r of data.results || []) {
+          if (r && r.valid === false && r.id) {
+            const match = chunk.find((l) => l.id === r.id);
+            flagged.push({
+              id: r.id,
+              companyName: match?.companyName || "Unknown",
+              email: r.email || match?.email || "",
+              reason: r.reason || "Invalid or unreachable email domain.",
+            });
+          }
+        }
+      }
+      setBadEmailResults(flagged);
+      setBadEmailScanSummary(
+        flagged.length === 0
+          ? `Checked ${withEmails.length} saved email${withEmails.length === 1 ? "" : "s"}. No corrupted or dead domains found.`
+          : `Checked ${withEmails.length} saved email${withEmails.length === 1 ? "" : "s"} and found ${flagged.length} bad/unreachable address${flagged.length === 1 ? "" : "es"}.`
+      );
+    } catch {
+      setBadEmailResults(localBadEmailMatches);
+      setBadEmailScanSummary(
+        localBadEmailMatches.length === 0
+          ? "Pattern check found no corrupted emails. (Open the main app link to run full DNS domain verification.)"
+          : `Pattern check found ${localBadEmailMatches.length} corrupted email${localBadEmailMatches.length === 1 ? "" : "s"}.`
+      );
+    } finally {
+      setCheckingBadEmails(false);
+    }
+  };
+
+  const handleClearBadEmails = async (idsToClear: string[]) => {
+    if (idsToClear.length === 0) return;
+    const idSet = new Set(idsToClear);
+    const updated = savedLeads
+      .filter((l) => idSet.has(l.id))
+      .map((l) => ({ ...l, email: "" }));
+    if (updated.length === 0) return;
+    setBulkBusy(true);
+    try {
+      if (onBatchUpdateLeadDetails) {
+        await onBatchUpdateLeadDetails(updated);
+      } else if (onUpdateLeadDetails) {
+        for (const u of updated) await onUpdateLeadDetails(u);
+      }
+      setBadEmailResults((prev) => prev.filter((item) => !idSet.has(item.id)));
+      setBadEmailScanSummary(
+        `Cleared ${updated.length} bad email${updated.length === 1 ? "" : "s"}. The business records remain saved safely.`
+      );
+    } finally {
+      setBulkBusy(false);
+    }
+  };
+
   const getStatusTextStyle = (status: LeadStatus) => {
     switch (status) {
       case LeadStatus.WON:
@@ -1615,7 +1730,25 @@ function SavedLeads({
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5 self-start sm:self-auto">
+        <div className="flex flex-wrap items-center gap-2.5 self-start sm:self-auto">
+          <button
+            type="button"
+            onClick={handleCheckBadEmails}
+            disabled={checkingBadEmails || intelCounts.hasEmail === 0}
+            className="bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-semibold py-2 px-3.5 rounded-lg transition flex items-center gap-2 text-xs cursor-pointer whitespace-nowrap disabled:opacity-50"
+          >
+            {checkingBadEmails ? (
+              <Loader2 className="w-3.5 h-3.5 animate-spin text-indigo-600" />
+            ) : (
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+            )}
+            {checkingBadEmails
+              ? "Checking..."
+              : activeBadEmails.length > 0
+                ? `Bad Emails (${activeBadEmails.length})`
+                : "Check Bad Emails"}
+          </button>
+
           <button
             type="button"
             onClick={() => handleExportCsv(false)}
@@ -1851,6 +1984,83 @@ function SavedLeads({
           </div>
         );
       })()}
+
+      {(activeBadEmails.length > 0 || badEmailScanSummary) && (
+        <div
+          className={`rounded-xl border px-4 py-3 text-xs space-y-2.5 ${
+            activeBadEmails.length > 0
+              ? "bg-rose-50 border-rose-200 text-rose-950"
+              : "bg-emerald-50 border-emerald-200 text-emerald-950"
+          }`}
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+            <div className="flex items-start sm:items-center gap-2">
+              {activeBadEmails.length > 0 ? (
+                <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5 sm:mt-0" />
+              ) : (
+                <ShieldCheck className="w-4 h-4 text-emerald-600 shrink-0 mt-0.5 sm:mt-0" />
+              )}
+              <p className="font-semibold">
+                {activeBadEmails.length > 0
+                  ? `${activeBadEmails.length} corrupted or unreachable email${activeBadEmails.length === 1 ? "" : "s"} found in Saved Pipeline`
+                  : badEmailScanSummary}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              {activeBadEmails.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => handleClearBadEmails(activeBadEmails.map((x) => x.id))}
+                  disabled={bulkBusy}
+                  className="bg-rose-600 hover:bg-rose-700 text-white font-semibold py-1.5 px-3 rounded-lg transition cursor-pointer disabled:opacity-50"
+                >
+                  Clear All Bad Emails ({activeBadEmails.length})
+                </button>
+              )}
+              {activeBadEmails.length === 0 && (
+                <button
+                  type="button"
+                  onClick={() => setBadEmailScanSummary(null)}
+                  className="text-emerald-700 hover:text-emerald-900 font-semibold px-2 py-1 cursor-pointer"
+                >
+                  Dismiss
+                </button>
+              )}
+            </div>
+          </div>
+
+          {activeBadEmails.length > 0 && (
+            <div className="max-h-56 overflow-y-auto divide-y divide-rose-200/70 bg-white border border-rose-200/80 rounded-lg">
+              {activeBadEmails.map((item) => (
+                <div
+                  key={item.id}
+                  className="px-3 py-2 flex flex-col sm:flex-row sm:items-center justify-between gap-2"
+                >
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-semibold text-slate-900 truncate">
+                        {item.companyName}
+                      </span>
+                      <span className="font-mono text-[11px] text-rose-700 break-all">
+                        {item.email}
+                      </span>
+                    </div>
+                    <p className="text-[11px] text-slate-600 mt-0.5">{item.reason}</p>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => handleClearBadEmails([item.id])}
+                    disabled={bulkBusy}
+                    className="self-start sm:self-center text-[11px] font-semibold text-rose-700 hover:bg-rose-50 border border-rose-200 px-2.5 py-1 rounded-md cursor-pointer shrink-0"
+                  >
+                    Clear Email
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {/* Manual Entry Form */}
       {showAddForm && (

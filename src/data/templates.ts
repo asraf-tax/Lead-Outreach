@@ -15,7 +15,7 @@ Would you be open to a brief 15-minute diagnostic look at your {bookkeepingSyste
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName}'s projects in {city}. As a QBO Advanced ProAdvisor specializing in construction & Buildertrend/JobTread job costing (recently cleaned up 2,195+ transactions for a US contractor), I'd love to connect.`,
     specialtyFocus: ConstructionSpecialty.GENERAL_CONTRACTOR,
@@ -37,7 +37,7 @@ Open to a brief 15-minute call next week to see if we can take monthly reconcili
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. I help restaurant owners automate Square/Toast POS into QuickBooks Online and clean up months of messy reconciliations in 2-3 weeks. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.RESTAURANTS,
@@ -59,7 +59,7 @@ Could we schedule a brief 15-minute diagnostic chat to look at what's behind? If
 
 Warm regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, as a QBO Advanced ProAdvisor & Xero Advisor, I help {specialty} owners clean up 12-18+ months of messy books or migrate from spreadsheets/Wave into clean QuickBooks Online in 2-3 weeks. Open to connecting?`,
     serviceFocus: ServiceOffering.CATCHUP_CLEANUP,
@@ -80,7 +80,7 @@ Would a 15-minute review of your current job-costing and A/R setup be helpful? I
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, congrats on {companyName} in {city}. I help roofing, plumbing & electrical contractors track every dollar per job in QuickBooks Online so margins stay clear before closing out bids. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.ROOFING,
@@ -102,7 +102,7 @@ Open to a quick 15-minute chat to see if monthly reconciliations and A/R trackin
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. I help {specialty} owners tighten cash flow with clean QBO monthly bookkeeping and weekly A/R & A/P aging reports. Would love to connect.`,
     specialtyFocus: ConstructionSpecialty.LOCAL_SERVICE,
@@ -124,7 +124,7 @@ Would you like to compare notes on a brief 15-minute diagnostic call? If you're 
 
 Warm regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, appreciate the work at {companyName} in {city}. I keep QBO books reconciled year-round for HVAC and seasonal service owners so cash flow planning stays predictable. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.HVAC,
@@ -146,7 +146,7 @@ Would you be open to a brief 15-minute diagnostic look at your {bookkeepingSyste
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName}'s practice in {city}. As a QBO Advanced ProAdvisor (recently resolved $159,000 in overdue escrow entries & full checking/card reconciliations for Schaffert Law Corp), I'd love to connect.`,
     specialtyFocus: ConstructionSpecialty.LAW_FIRM,
@@ -168,7 +168,7 @@ Would you be open to a quick 15-minute diagnostic look at your {bookkeepingSyste
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. I help independent insurance agencies and mortgage brokers reconcile carrier commissions, splits, and monthly QBO books cleanly. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.INSURANCE_AGENCIES,
@@ -190,7 +190,7 @@ Open to a brief 15-minute chat next week to review your current workflow? If you
 
 Warm regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, admire {companyName}'s work in {city}. As a QBO Advanced ProAdvisor, I help boutique architecture, design, and creative studios track client retainers and true project margins cleanly. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.ARCHITECTURE_DESIGN,
@@ -212,7 +212,7 @@ Would a quick 15-minute diagnostic call be helpful? If your books are already ha
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. I help independent fitness, pet care, and local studios reconcile Mindbody/Square/Stripe deposits and payroll cleanly inside QuickBooks Online. Would love to connect.`,
     specialtyFocus: ConstructionSpecialty.FITNESS_STUDIOS,
@@ -234,7 +234,7 @@ Open to a brief 15-minute call to see if taking monthly bookkeeping off your pla
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, congrats on {companyName} in {city}. I help independent pest, pool, moving, and field service owners keep QBO books, route A/R, and truck expenses 100% reconciled. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.PEST_POOL_SERVICE,
@@ -256,7 +256,7 @@ Would you be open to a brief 15-minute diagnostic look at your {bookkeepingSyste
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName}'s practice in {city}. As a QBO Advanced ProAdvisor, I help independent medical, dental & chiropractic clinics keep insurance deposit clearing and monthly QBO books cleanly reconciled. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.MEDICAL_DENTAL,
@@ -278,7 +278,7 @@ Open to a brief 15-minute chat next week to review your current reconciliation w
 
 Warm regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. As a Buildium Platform Certified & QBO Advanced ProAdvisor, I help real estate brokerages and property managers reconcile trust escrow and owner statements cleanly. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.REAL_ESTATE,
@@ -300,7 +300,7 @@ Would a brief 15-minute diagnostic chat about your {bookkeepingSystem} books be 
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, congrats on {companyName} in {city}. I help independent auto repair and detailing shops reconcile shop POS batches, parts vendor bills, and monthly QuickBooks Online books cleanly. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.AUTO_REPAIR,
@@ -322,7 +322,7 @@ Open to a quick 15-minute diagnostic look at your payout setup? If you already h
 
 Best regards,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, saw {companyName} in {city}. As an A2X Certified & QBO Advanced ProAdvisor, I help retail and e-commerce owners reconcile Shopify, Amazon, and POS net payouts cleanly in QuickBooks Online. Let's connect.`,
     specialtyFocus: ConstructionSpecialty.RETAIL_ECOM,
@@ -344,7 +344,7 @@ Worth a brief 15-minute look next week? If you're already covered well internall
 
 Best,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, quick note: if {companyName} ever needs an extra hand catching up bank/card reconciliations or monthly close in QuickBooks Online, happy to connect here.`,
     serviceFocus: ServiceOffering.BOOKKEEPING,
@@ -359,15 +359,15 @@ Best,
 
 I'm {senderName}, a QuickBooks Online Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent (EA).
 
-I'm reaching out to support your clients' files only, not your firm's own books. I can help with client bookkeeping and reconciliations, client payroll and payroll tax support (941, 940, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from the documents you provide for your firm's review (I do not file returns directly).
+I'm reaching out to support your clients' files only, not your firm's own books. I can help with client bookkeeping and reconciliations, client payroll and payroll tax support (941, 940, W-2, 1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from the documents you provide for your firm's review (I do not file returns directly).
 
 How do you normally handle client consent and data security for remote support? Would a small paid trial on one client file at {companyName} be useful?
 
 Best,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
-    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S for your review (not direct filing). Open to a small paid trial on one client file?`,
+    linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience and help CPA/tax firms with their clients' bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S for your review (not direct filing). Open to a small paid trial on one client file?`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,
     serviceFocus: ServiceOffering.CPA_CLIENT_SUPPORT,
     isDefault: true,
@@ -381,13 +381,13 @@ Best,
 
 Do any of your clients at {companyName} send over messy QuickBooks files, payroll questions, or incomplete documents right when tax season gets busy?
 
-I have US tax firm experience and currently work under an Enrolled Agent (EA). I handle monthly client bookkeeping, reconciliations, payroll and payroll tax support (941, 940, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from provided documents while all final review and direct tax filing stay with your firm.
+I have US tax firm experience and currently work under an Enrolled Agent (EA). I handle monthly client bookkeeping, reconciliations, payroll and payroll tax support (941, 940, W-2, 1099-NEC), and preparing Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents while all final review and direct tax filing stay with your firm.
 
 Open to a quick 10-minute chat to see if overflow support or a referral partnership makes sense this season?
 
 Best,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, I work under an EA with US tax firm experience. I handle clients' monthly bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and Forms 1040, 1065, 1120, 1120-S prep from provided docs while final review and filing stay with your firm. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,
@@ -403,13 +403,13 @@ Best,
 
 Quick reminder ahead of the February 1, 2027 filing deadline: for 2026 payments, the federal 1099-NEC reporting threshold moved from $600 to $2,000.
 
-I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' vendor coding in {bookkeepingSystem}, client bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).
+I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' vendor coding in {bookkeepingSystem}, client bookkeeping, payroll/payroll tax (941, W-2, 1099-NEC), and preparing Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).
 
 Would a quick check of your client vendor tracking at {companyName} be helpful before the deadline?
 
 Best,
 {senderName}
-{senderTitle} | {firmName}
+{senderTitle}
 {senderEmail}`,
     linkedinMessage: `Hi {ownerName}, ahead of the Feb 1, 2027 1099-NEC deadline, the 2026 threshold moved from $600 to $2,000. Working under an EA, I help firms with their clients' QBO coding, payroll (941/W-2), and Forms 1040, 1065, 1120, 1120-S prep for review. Happy to connect.`,
     specialtyFocus: ConstructionSpecialty.CPA_ACCOUNTING,

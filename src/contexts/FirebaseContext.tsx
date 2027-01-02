@@ -45,10 +45,10 @@ import { hasLeadEmail, isRealOwnerName } from '../utils/leadIntel';
 export type SyncStatus = 'local-only' | 'connecting' | 'live' | 'error';
 
 export const DEFAULT_SENDER_PROFILE: SenderProfile = {
-  senderName: 'Md Asraf Ali, MBA',
+  senderName: 'Asraf',
   senderEmail: 'asraf.mba77@gmail.com',
-  firmName: 'Asraf Bookkeeping',
-  senderTitle: 'QuickBooks Online Advanced Certified ProAdvisor',
+  firmName: '',
+  senderTitle: 'Accountant | Bookkeeper | US Tax Preparer',
   senderPhone: '',
   bookingLink: 'https://calendly.com/asrafbookkeeping/30min',
   portfolioUrl: 'https://asrafbookkeeping.github.io/',
@@ -1528,10 +1528,22 @@ export const FirebaseProvider: React.FC<{ children: React.ReactNode }> = ({ chil
         if (snap.exists()) {
           profileEnsuredUidRef.current = uid;
           const data = snap.data();
-          const legacyFirm = data.firmName === 'Precision Books, Payroll & US Tax' ? '' : data.firmName;
-          const legacyTitle = data.senderTitle === 'Bookkeeper, Payroll & US Tax Specialist' ? '' : data.senderTitle;
+          const rawName = String(data.senderName || '').trim();
+          const legacyName =
+            rawName === 'Md. Asraf Ali' || rawName === 'Md Asraf Ali, MBA' || rawName === 'Md Asraf Ali'
+              ? ''
+              : rawName;
+          const legacyFirm =
+            data.firmName === 'Precision Books, Payroll & US Tax' || data.firmName === 'Asraf Bookkeeping'
+              ? ''
+              : data.firmName;
+          const legacyTitle =
+            data.senderTitle === 'Bookkeeper, Payroll & US Tax Specialist' ||
+            data.senderTitle === 'QuickBooks Online Advanced Certified ProAdvisor'
+              ? ''
+              : data.senderTitle;
           const merged: SenderProfile = {
-            senderName: data.senderName || DEFAULT_SENDER_PROFILE.senderName,
+            senderName: legacyName || DEFAULT_SENDER_PROFILE.senderName,
             senderEmail: data.senderEmail || DEFAULT_SENDER_PROFILE.senderEmail,
             firmName: legacyFirm || DEFAULT_SENDER_PROFILE.firmName,
             senderTitle: legacyTitle || DEFAULT_SENDER_PROFILE.senderTitle,

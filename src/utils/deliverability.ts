@@ -412,18 +412,61 @@ export function optimizeDraftForInbox(emailDraft: string): string {
   return formatSubjectAndBody(stripAiDashesAndTone(cleanSubject), cleanBody);
 }
 
-export function isLikelyCorruptedEmail(email: string): string | null {
+const CORRUPTED_EMAIL_HOST_RE =
+  /(?:wixst(?:atic|at|a)?|wixpress|parastorage|sentry|googleapis|gstatic|googleusercontent|fbcdn|cdninstagram|cloudfront|amazonaws|jsdelivr|unpkg|bootstrapcdn|doubleclick|googlesyndication|schema\.org|w3\.org)/i;
+
+const CORRUPTED_EMAIL_PREFIX_RE =
+  /^(?:www\d*\.|https?[:.]|ftp\.|static\.|cdn\.|assets\.|images?\.|img\.|media\.|files?\.)/i;
+
+const CORRUPTED_EMAIL_EXT_RE =
+  /\.(?:png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot|json|xml|pdf|php|html?|aspx?|map|mp4|mp3|zip|wixst|wixsta|wixstat|wixstati|cloudfr|googleu|squaresp|shopifyc|wordpre)$/i;
+
+export function isLikelyCorruptedEmail(
+  email: string,
+  context?: { website?: string; companyName?: string }
+): string | null {
   const clean = (email || "").trim().toLowerCase();
   if (!clean) return "Recipient email address is empty.";
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(clean)) {
     return "Please enter a valid recipient email address.";
   }
-  if (/^(?:www\d*\.|https?[:.]|ftp\.)/i.test(clean)) {
-    return `This address (${clean}) looks like a website URL scraped as an email, not a real mailbox. Please fix or skip it before sending.`;
+  if (CORRUPTED_EMAIL_PREFIX_RE.test(clean)) {
+    return `Looks like a website URL scraped as an email (${clean}), not a real mailbox.`;
   }
-  if (/\.(png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot)$/i.test(clean)) {
-    return `This address (${clean}) looks like a file name, not a real email address.`;
+  const [localPart, domainPart] = clean.split("@");
+  if (!localPart || !domainPart || CORRUPTED_EMAIL_HOST_RE.test(domainPart)) {
+    return `Looks like a broken website asset/platform address (${clean}), not a real mailbox.`;
   }
+  if (CORRUPTED_EMAIL_EXT_RE.test(clean)) {
+    return `Looks like a broken file or truncated domain (${clean}), not a real email address.`;
+  }
+
+  // Catch 'at'-split words from websites/company names (e.g. ultim@eroofingcontractors.com -> ultimateroofingcontractors.com)
+  const rebuilt = `${localPart}at${domainPart}`.replace(/[^a-z0-9]/g, "");
+  if (rebuilt.length >= 10) {
+    let hostAlpha = "";
+    if (context?.website) {
+      try {
+        const rawWeb = /^https?:\/\//i.test(context.website)
+          ? context.website
+          : `https://${context.website}`;
+        hostAlpha = new URL(rawWeb).hostname.toLowerCase().replace(/^www\./, "").replace(/[^a-z0-9]/g, "");
+      } catch {
+        hostAlpha = context.website.toLowerCase().replace(/[^a-z0-9]/g, "");
+      }
+    }
+    const compAlpha = (context?.companyName || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    const rebuiltNoTld = `${localPart}at${domainPart.split(".")[0] || ""}`.replace(/[^a-z0-9]/g, "");
+
+    if (
+      (hostAlpha.length >= 8 && (hostAlpha.includes(rebuilt) || (rebuiltNoTld.length >= 10 && hostAlpha.includes(rebuiltNoTld)))) ||
+      (compAlpha.length >= 10 && rebuiltNoTld.length >= 10 && compAlpha.includes(rebuiltNoTld))
+    ) {
+      return `Corrupted address (${clean}): looks like "at" inside the website/business name was turned into "@".`;
+    }
+  }
+
   return null;
 }
+
 

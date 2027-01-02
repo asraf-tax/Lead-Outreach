@@ -3,8 +3,10 @@ import path from "path";
 import { createServer as createViteServer } from "vite";
 import { GoogleGenAI, Type, ThinkingLevel } from "@google/genai";
 import dotenv from "dotenv";
+import dns from "node:dns/promises";
 import { filterToSmallBusinesses, isLikelyLargeChain } from "./src/utils/chainFilter";
 import { normalizeVoiceTranscript } from "./src/utils/voiceNormalize";
+import { isLikelyCorruptedEmail } from "./src/utils/deliverability";
 
 dotenv.config();
 
@@ -160,7 +162,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
     return [
       "Monthly QuickBooks Online / Xero bookkeeping, bank & credit card reconciliations, catch-up cleanup, and A/P-A/R tracking",
       "Payroll, payroll tax support (941 / 940 / W-2), year-end close, and 1099-NEC readiness under one workflow",
-      "US business & personal tax prep (Forms 1040, Schedule C, 1065, 1120, 1120-S under an EA), plus job costing, POS/e-commerce sync, or trust/IOLTA accounting",
+      "US business & personal tax prep (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S under an EA), plus job costing, POS/e-commerce sync, or trust/IOLTA accounting",
     ];
   }
 
@@ -198,7 +200,7 @@ function getTradePainPoints(specialty: string, serviceFocus = ""): string[] {
 
   if (focus.includes("tax prep") || focus.includes("under ea")) {
     return [
-      "Preparing US tax returns (Forms 1040, Schedule C, 1065, 1120, 1120-S) from provided documents under an EA",
+      "Preparing US tax returns (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from provided documents under an EA",
       "Cleaning up underlying QuickBooks / Xero books so numbers tie out before tax form preparation",
       "Coordinating bookkeeping, payroll, and tax-ready documentation under one steady workflow",
     ];
@@ -921,7 +923,7 @@ function isAllowedSocialOrBioHost(hostname: string): boolean {
 }
 
 const NOISE_EMAIL_RE =
-  /(^(?:www\d*\.|https?[:.]|ftp\.)|@sentry|@wixpress|@wix\.com|@parastorage|@example\.|@mysite\.com|@domain\.|@yourdomain\.|@email\.|@company\.com|@website\.com|@facebook\.com|@fb\.com|@instagram\.com|@linkedin\.com|@w3\.org|@schema\.org|^(?:noreply|no-reply|donotreply|wordpress|wix|example|test|sample|demo|user|name|yourname|placeholder)@|\.(png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot)$)/i;
+  /(^(?:www\d*\.|https?[:.]|ftp\.|static\.|cdn\.|assets\.|images?\.|img\.|media\.|files?\.)|wixst(?:atic|at|a)?|@sentry|@wixpress|@wix\.com|@parastorage|googleapis|gstatic|googleusercontent|fbcdn|cdninstagram|cloudfront|amazonaws|jsdelivr|unpkg|bootstrapcdn|doubleclick|googlesyndication|@example\.|@mysite\.com|@domain\.|@yourdomain\.|@email\.|@company\.com|@website\.com|@facebook\.com|@fb\.com|@instagram\.com|@linkedin\.com|@w3\.org|@schema\.org|^(?:noreply|no-reply|donotreply|wordpress|wix|example|test|sample|demo|user|name|yourname|placeholder)@|\.(png|jpe?g|gif|svg|webp|ico|css|js|woff2?|ttf|eot|json|xml|pdf|php|html?|aspx?|map|mp4|mp3|zip|wixst|wixsta|wixstat|wixstati|cloudfr|googleu|squaresp|shopifyc|wordpre)$)/i;
 
 function decodeHtmlEntities(str: string): string {
   return str
@@ -1006,7 +1008,13 @@ function extractEmailsFromHtml(html: string, siteHostname = "", companyName = ""
 
   const addIfValid = (raw: string) => {
     const email = raw.trim().toLowerCase().replace(/[.,;:!?)'"\]]+$/, "").replace(/^mailto:/i, "");
-    if (email.length > 5 && email.length <= 120 && validEmailRe.test(email) && !NOISE_EMAIL_RE.test(email)) {
+    if (
+      email.length > 5 &&
+      email.length <= 120 &&
+      validEmailRe.test(email) &&
+      !NOISE_EMAIL_RE.test(email) &&
+      !isLikelyCorruptedEmail(email, { website: siteHostname, companyName })
+    ) {
       found.add(email);
     }
   };
@@ -6545,6 +6553,102 @@ app.post("/api/leads/enrich-batch", async (req, res) => {
   });
 });
 
+// 4c. Verify Saved Lead Emails (pattern + 'at'-corruption + real DNS MX lookup)
+app.post("/api/leads/verify-emails", async (req, res) => {
+  const leads: Array<{ id?: string; email?: string; website?: string; companyName?: string }> =
+    Array.isArray(req.body?.leads) ? req.body.leads.slice(0, 300) : [];
+
+  if (leads.length === 0) {
+    return res.json({ results: [] });
+  }
+
+  const dnsCache = new Map<string, { ok: boolean; reason?: string }>();
+  const checkDomainDns = async (domain: string): Promise<{ ok: boolean; reason?: string }> => {
+    if (dnsCache.has(domain)) return dnsCache.get(domain)!;
+    const withTimeout = <T,>(p: Promise<T>, ms = 3000) =>
+      Promise.race<T>([
+        p,
+        new Promise<T>((_, rej) => setTimeout(() => rej(new Error("ETIMEOUT")), ms)),
+      ]);
+    try {
+      const mx = await withTimeout(dns.resolveMx(domain));
+      if (Array.isArray(mx) && mx.length > 0) {
+        const resOk = { ok: true };
+        dnsCache.set(domain, resOk);
+        return resOk;
+      }
+    } catch (err: any) {
+      const code = String(err?.code || err?.message || "");
+      if (code === "ENOTFOUND" || code === "EBADNAME") {
+        const resBad = { ok: false, reason: `Domain "${domain}" does not exist (Address not found).` };
+        dnsCache.set(domain, resBad);
+        return resBad;
+      }
+      if (code === "ETIMEOUT" || code === "ESERVFAIL" || code === "EAI_AGAIN") {
+        // Never falsely mark a domain dead on a transient DNS timeout
+        const resSkip = { ok: true };
+        dnsCache.set(domain, resSkip);
+        return resSkip;
+      }
+    }
+    try {
+      const a = await withTimeout(dns.resolve4(domain));
+      const resA =
+        Array.isArray(a) && a.length > 0
+          ? { ok: true }
+          : { ok: false, reason: `Domain "${domain}" has no mail server (MX) record.` };
+      dnsCache.set(domain, resA);
+      return resA;
+    } catch (err: any) {
+      const code = String(err?.code || err?.message || "");
+      if (code === "ENOTFOUND" || code === "ENODATA" || code === "EBADNAME") {
+        const resBad = { ok: false, reason: `Domain "${domain}" cannot receive email (no MX/DNS record).` };
+        dnsCache.set(domain, resBad);
+        return resBad;
+      }
+      const resSkip = { ok: true };
+      dnsCache.set(domain, resSkip);
+      return resSkip;
+    }
+  };
+
+  const uniqueDomains = Array.from(
+    new Set(
+      leads
+        .map((l) => String(l?.email || "").trim().toLowerCase())
+        .filter((em) => em.includes("@") && !isLikelyCorruptedEmail(em))
+        .map((em) => em.split("@")[1])
+        .filter(Boolean)
+    )
+  );
+
+  const CONCURRENCY = 12;
+  for (let i = 0; i < uniqueDomains.length; i += CONCURRENCY) {
+    const slice = uniqueDomains.slice(i, i + CONCURRENCY);
+    await Promise.all(slice.map((d) => checkDomainDns(d)));
+  }
+
+  const results = leads.map((lead) => {
+    const email = String(lead?.email || "").trim().toLowerCase();
+    if (!email) return { id: lead?.id, email, valid: false, reason: "Empty email." };
+    const patternErr = isLikelyCorruptedEmail(email, {
+      website: lead?.website,
+      companyName: lead?.companyName,
+    });
+    if (patternErr) {
+      return { id: lead?.id, email, valid: false, reason: patternErr };
+    }
+    const domain = email.split("@")[1];
+    const dnsCheck = domain ? dnsCache.get(domain) : undefined;
+    if (dnsCheck && !dnsCheck.ok) {
+      return { id: lead?.id, email, valid: false, reason: dnsCheck.reason };
+    }
+    return { id: lead?.id, email, valid: true };
+  });
+
+  return res.json({ results });
+});
+
 // 5. Generate Personalized Outreach
 app.post("/api/outreach/generate", async (req, res) => {
   try {
@@ -6564,9 +6668,9 @@ app.post("/api/outreach/generate", async (req, res) => {
       });
     }
 
-    const senderName = senderProfile.senderName || "Md Asraf Ali, MBA";
-    const firmName = senderProfile.firmName || "Asraf Bookkeeping";
-    const senderTitle = senderProfile.senderTitle || "QuickBooks Online Advanced Certified ProAdvisor";
+    const senderName = senderProfile.senderName || "Asraf";
+    const firmName = senderProfile.firmName || "";
+    const senderTitle = senderProfile.senderTitle || "Accountant | Bookkeeper | US Tax Preparer";
     const senderEmail = senderProfile.senderEmail || "asraf.mba77@gmail.com";
     const senderPhone = senderProfile.senderPhone || "";
     const bookingLink = senderProfile.bookingLink || "https://calendly.com/asrafbookkeeping/30min";
@@ -6587,7 +6691,7 @@ app.post("/api/outreach/generate", async (req, res) => {
 
     const isCpa = isServerCpaOrTaxFirm(lead);
 
-    const prompt = `You are an elite B2B outreach specialist writing for ${firmName} (${senderName}, ${senderTitle}).
+    const prompt = `You are an elite B2B outreach specialist writing for ${senderName} (${senderTitle}).
     Verified Practice Credentials & Case Studies:
     - Certifications: QuickBooks Online Advanced Certified ProAdvisor, QuickBooks Online Certified, Xero Advisor Certified, A2X Certified, Buildium Platform Certified.
     - Tax Experience: Has experience working with a US tax firm and currently works under an Enrolled Agent (EA).
@@ -6599,11 +6703,11 @@ app.post("/api/outreach/generate", async (req, res) => {
     - CRITICAL TARGET DISTINCTION (${isCpa ? "CPA / TAX / ACCOUNTING FIRM" : "DIRECT BUSINESS"}):
       ${isCpa
         ? `* THIS PROSPECT IS A CPA, TAX, OR ACCOUNTING FIRM. Do NOT pitch doing ${lead.companyName}'s own internal books or taxes!
-      * Pitch supporting **their clients' files only**: client bookkeeping & reconciliations, client payroll & payroll tax support (941, 940, W-2, 1099-NEC), and tax return preparation by filling out specific IRS forms (Forms 1040, Schedule C, 1065, 1120, 1120-S) from the documents/info they provide for the firm's review.
+      * Pitch supporting **their clients' files only**: client bookkeeping & reconciliations, client payroll & payroll tax support (941, 940, W-2, 1099-NEC), and tax return preparation by filling out specific IRS forms (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from the documents/info they provide for the firm's review.
       * NEVER claim the sender can file taxes directly! State clearly that they prepare/fill out forms for the firm's review.
       * Mention US tax firm experience and currently working under an Enrolled Agent (EA).`
         : `* THIS PROSPECT IS A REGULAR BUSINESS (NOT a CPA/Tax firm).
-      * Pitch handling **their** monthly bookkeeping, payroll & payroll tax (941, W-2, 1099-NEC), AND US personal and business tax return preparation (mentioning specific IRS forms such as Forms 1040, 1065, 1120, 1120-S) based on their provided documents.
+      * Pitch handling **their** monthly bookkeeping, payroll & payroll tax (941, W-2, 1099-NEC), AND US personal and business tax return preparation (mentioning specific IRS forms such as Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) based on their provided documents.
       * Mention US tax firm experience and currently working under an Enrolled Agent (EA).
       * NEVER claim to personally e-file directly as a licensed CPA/EA; frame tax work as preparation from provided documents under EA experience.`}
       * Do NOT pitch CFO advisory.
@@ -6643,7 +6747,7 @@ app.post("/api/outreach/generate", async (req, res) => {
     Task & Strict Rules:
     1. SHORT & SCANNABLE: Write a crisp, human 1-on-1 cold email body of **55-85 words MAX** (before the signature, 3 to 4 short lines only) and a short LinkedIn note (under 45 words).
     2. UNIQUE PER LEAD (CRITICAL): Never repeat the base template wording. Vary the subject structure, opening line, sentence rhythm, and CTA uniquely for ${lead.companyName} (${lead.specialty} in ${lead.city}).
-    3. ${isCpa ? "STRICT CPA RULE: Explicitly frame help as overflow support for **their clients' files** (client bookkeeping, payroll/payroll tax like 941/W-2/1099-NEC, filling out Forms 1040, 1065, 1120, 1120-S from provided docs for their review). Mention US tax firm experience & working under an EA. NEVER say you file taxes directly or offer to do the firm's own books." : "MUST MENTION EA EXPERIENCE, PAYROLL, IRS FORM NUMBERS & TAX PREP: Naturally mention US tax firm experience / working under an EA, plus **payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, 1065, 1120, 1120-S)** from their documents alongside bookkeeping. NEVER say you personally e-file directly."}
+    3. ${isCpa ? "STRICT CPA RULE: Explicitly frame help as overflow support for **their clients' files** (client bookkeeping, payroll/payroll tax like 941/W-2/1099-NEC, filling out Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S from provided docs for their review). Mention US tax firm experience & working under an EA. NEVER say you file taxes directly or offer to do the firm's own books." : "MUST MENTION EA EXPERIENCE, PAYROLL, IRS FORM NUMBERS & TAX PREP: Naturally mention US tax firm experience / working under an EA, plus **payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S)** from their documents alongside bookkeeping. NEVER say you personally e-file directly."}
     4. SOUND 100% HUMAN, NOT AI (CRITICAL):
        - NEVER use em-dash ("—"), en-dash ("–"), curly quotes, or "..." ellipsis symbols anywhere. Use plain commas, periods, colons, or simple keyboard hyphens ("-") only for ranges like 10-minute.
        - NEVER use AI-sounding clichés ("hope this email finds you well", "delve", "unlock", "elevate", "seamless", "seamlessly", "game-changer", "leverage", "streamline", "testament", "tapestry", "holistic", "cutting-edge", "synergy", "circle back", "touch base", "floating my earlier note", "just checking in", "on your radar").
@@ -6652,12 +6756,12 @@ app.post("/api/outreach/generate", async (req, res) => {
        - Keep the Subject line short (3-7 words), natural sentence-case, specific to ${lead.companyName}.
        - Do NOT stuff raw http URLs into the cold email body (mention you can send portfolio/booking link if helpful). In the LinkedIn message, you may briefly mention asrafbookkeeping.github.io if helpful.
        - Include a polite 1-line opt-out before the sign-off (e.g., "If you're already covered, no worries, just let me know.").
-    5. Sign cleanly using Sender Identity (omit phone if "N/A"; no bracketed placeholders). Return clean JSON matching the schema.`;
+    5. Sign cleanly as:\n       ${senderName}\n       ${senderTitle}\n       ${senderEmail}\n       Do NOT append a firm/company name like "Asraf Bookkeeping" under the name. Omit phone if "N/A". Return clean JSON matching the schema.`;
 
     const aiResult = await callGeminiWithFallback({
       contents: prompt,
       systemInstruction:
-        "You are an expert human B2B copywriter for Asraf Bookkeeping (QBO Advanced ProAdvisor with US tax firm experience, currently working under an Enrolled Agent). Include specific US IRS form numbers (Forms 1040, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). For CPA/Tax/Accounting firms ONLY pitch helping with their clients' files (never direct filing, never the firm's own books). For other businesses pitch their bookkeeping, payroll/payroll tax, and US tax return preparation from provided documents. Never use em-dashes, en-dashes, curly quotes, ellipsis, or AI clichés.",
+        "You are an expert human B2B copywriter writing emails signed simply by Asraf (Accountant | Bookkeeper | US Tax Preparer), never adding a firm name below the title. Include specific US IRS form numbers (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). For CPA/Tax/Accounting firms ONLY pitch helping with their clients' files (never direct filing, never the firm's own books). For other businesses pitch their bookkeeping, payroll/payroll tax, and US tax return preparation from provided documents. Never use em-dashes, en-dashes, curly quotes, ellipsis, or AI clichés.",
       thinkingLevel: ThinkingLevel.MINIMAL,
       responseMimeType: "application/json",
       responseSchema: {
@@ -6786,9 +6890,9 @@ function generateLocalFallbackOutreach(
   senderProfile: any = {},
   variationSeed = ""
 ): { emailDraft: string; linkedinDraft: string } {
-  const senderName = senderProfile.senderName || "Md Asraf Ali, MBA";
-  const firmName = senderProfile.firmName || "Asraf Bookkeeping";
-  const senderTitle = senderProfile.senderTitle || "QuickBooks Online Advanced Certified ProAdvisor";
+  const senderName = senderProfile.senderName || "Asraf";
+  const firmName = senderProfile.firmName || "";
+  const senderTitle = senderProfile.senderTitle || "Accountant | Bookkeeper | US Tax Preparer";
   const senderEmail = senderProfile.senderEmail || "asraf.mba77@gmail.com";
   const senderPhone = senderProfile.senderPhone || "";
   const portfolioUrl = senderProfile.portfolioUrl || "https://asrafbookkeeping.github.io/";
@@ -6843,14 +6947,14 @@ function generateLocalFallbackOutreach(
 
   const valueLines = isCpa
     ? [
-        `I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).`,
-        `Working under an EA with US tax firm experience, I support CPA and tax firms strictly with their clients' files: ${system} bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and preparing Forms 1040, 1065, 1120, and 1120-S for your team's final review and filing.`,
+        `I have US tax firm experience and currently work under an Enrolled Agent (EA). I help firms with their clients' bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly).`,
+        `Working under an EA with US tax firm experience, I support CPA and tax firms strictly with their clients' files: ${system} bookkeeping, payroll/payroll tax (941/W-2/1099-NEC), and preparing Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S for your team's final review and filing.`,
       ]
     : [
-        `I work under an EA with US tax firm experience, helping ${industry} owners keep ${system} clean plus handle payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, 1065, 1120, 1120-S).`,
-        `Alongside monthly bookkeeping and cleanup, I assist US business owners with payroll/payroll tax (941, W-2) and Forms 1040, 1065, 1120, and 1120-S prep from provided documents (currently working under an EA).`,
-        `I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience working under an EA, supporting monthly books, payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (1040, 1065, 1120, 1120-S).`,
-        `If you ever want one reliable person for ${system} bookkeeping, payroll/payroll tax (941, W-2), plus US tax prep (Forms 1040, 1065, 1120, 1120-S), I'd be glad to help.`,
+        `I work under an EA with US tax firm experience, helping ${industry} owners keep ${system} clean plus handle payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S).`,
+        `Alongside monthly bookkeeping and cleanup, I assist US business owners with payroll/payroll tax (941, W-2) and Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S prep from provided documents (currently working under an EA).`,
+        `I'm a QuickBooks Online Advanced ProAdvisor with US tax firm experience working under an EA, supporting monthly books, payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (1040, Schedules C, E, F, 1065, 1120, 1120-S).`,
+        `If you ever want one reliable person for ${system} bookkeeping, payroll/payroll tax (941, W-2), plus US tax prep (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S), I'd be glad to help.`,
       ];
 
   const ctas = isCpa
@@ -6878,7 +6982,7 @@ function generateLocalFallbackOutreach(
 
   const closings = ["Best,", "Thanks,", "Regards,", "Warm regards,"];
 
-  const signOff = `${senderName}\n${senderTitle} | ${firmName}${senderEmail ? `\n${senderEmail}` : ""}${
+  const signOff = `${senderName}\n${senderTitle}${senderEmail ? `\n${senderEmail}` : ""}${
     senderPhone ? `\n${senderPhone}` : ""
   }`;
 
@@ -6914,9 +7018,9 @@ function generateJobPitchFallback(
   const jd = String(jobDescription || "").trim();
   const jdLower = jd.toLowerCase();
   const sp = opts.senderProfile || {};
-  const senderName = sp.senderName || "Md Asraf Ali, MBA";
-  const firmName = sp.firmName || "Asraf Bookkeeping";
-  const senderTitle = sp.senderTitle || "QuickBooks Online Advanced Certified ProAdvisor";
+  const senderName = sp.senderName || "Asraf";
+  const firmName = sp.firmName || "";
+  const senderTitle = sp.senderTitle || "Accountant | Bookkeeper | US Tax Preparer";
   const senderEmail = sp.senderEmail || "asraf.mba77@gmail.com";
   const portfolioUrl = sp.portfolioUrl || "https://asrafbookkeeping.github.io/";
 
@@ -6986,8 +7090,8 @@ function generateJobPitchFallback(
 
   const taxSentence = opts.includeTaxMention
     ? isCpaJob
-      ? "I have US tax firm experience and currently work under an Enrolled Agent (EA). For your clients' files, I can assist with client bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040, 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly)."
-      : "I have US tax firm experience and currently work under an Enrolled Agent (EA), so alongside monthly bookkeeping I can also help with payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, 1065, 1120, 1120-S) from your documents."
+      ? "I have US tax firm experience and currently work under an Enrolled Agent (EA). For your clients' files, I can assist with client bookkeeping, payroll/payroll tax (941, 940, W-2, 1099-NEC), and filling out Forms 1040 (Schedules C, E, F), 1065, 1120, and 1120-S from provided documents for your review (I do not file returns directly)."
+      : "I have US tax firm experience and currently work under an Enrolled Agent (EA), so alongside monthly bookkeeping I can also help with payroll/payroll tax (941, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S) from your documents."
     : "";
 
   const consentSentence = opts.includeConsentQuestion
@@ -7012,7 +7116,7 @@ ${consentSentence ? `${consentSentence} ` : ""}I can jump in right away, review 
 
 Best,
 ${senderName}
-${senderTitle} | ${firmName}
+${senderTitle}
 ${senderEmail}${portfolioLine ? `\n${portfolioLine}` : ""}`;
   } else if (opts.tone === "balanced") {
     body = `${greeting}
@@ -7024,13 +7128,13 @@ ${proof}
 Here is how I can help right away:
 - Clean up and reconcile accounts accurately inside ${matchedSkills[0]}
 - Deliver clear monthly P&L and balance sheet reports on time
-${opts.includeTaxMention ? (isCpaJob ? "- Support your clients' payroll/payroll tax (941, W-2, 1099-NEC) and Forms 1040, 1065, 1120, 1120-S prep from provided docs for your review (working under an EA; no direct filing)" : "- Support payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, 1065, 1120, 1120-S) from your documents (working under an EA)") : "- Keep records organized and ready for your CPA year-round"}
+${opts.includeTaxMention ? (isCpaJob ? "- Support your clients' payroll/payroll tax (941, W-2, 1099-NEC) and Forms 1040 (Schedules C, E, F), 1065, 1120, 1120-S prep from provided docs for your review (working under an EA; no direct filing)" : "- Support payroll/payroll tax (941, W-2, 1099-NEC) and US tax return prep (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S) from your documents (working under an EA)") : "- Keep records organized and ready for your CPA year-round"}
 ${consentSentence ? `\n${consentSentence}\n` : ""}
 Would you be open to a quick 10-minute call this week to confirm the scope and timeline?
 
 Best,
 ${senderName}
-${senderTitle} | ${firmName}
+${senderTitle}
 ${senderEmail}${portfolioLine ? `\n${portfolioLine}` : ""}`;
   } else {
     body = `${greeting}
@@ -7043,7 +7147,7 @@ If you're still looking for someone reliable, I'd be glad to take a quick look a
 
 Best,
 ${senderName}
-${senderTitle} | ${firmName}
+${senderTitle}
 ${senderEmail}${portfolioLine ? `\n${portfolioLine}` : ""}`;
   }
 
@@ -7099,9 +7203,9 @@ app.post("/api/outreach/from-job", async (req, res) => {
       });
     }
 
-    const senderName = senderProfile.senderName || "Md Asraf Ali, MBA";
-    const firmName = senderProfile.firmName || "Asraf Bookkeeping";
-    const senderTitle = senderProfile.senderTitle || "QuickBooks Online Advanced Certified ProAdvisor";
+    const senderName = senderProfile.senderName || "Asraf";
+    const firmName = senderProfile.firmName || "";
+    const senderTitle = senderProfile.senderTitle || "Accountant | Bookkeeper | US Tax Preparer";
     const senderEmail = senderProfile.senderEmail || "asraf.mba77@gmail.com";
     const portfolioUrl = senderProfile.portfolioUrl || "https://asrafbookkeeping.github.io/";
 
@@ -7134,11 +7238,11 @@ VERIFIED CREDENTIALS & CASE STUDIES (use ONLY what matches the JD, NEVER invent 
 - Restaurants: Automated daily Square POS sales sync into QBO and cleared 18 months of backlog in under 2 weeks.
 - Trust/Escrow Cleanup: Resolved $159,000 in overdue escrow journal entries and reconciled multi-account bank/card feeds for Schaffert Law Corp.
 - Cash Flow / Cleanup: Brought 14-18 months of backlogged books current in 2-3 weeks; weekly A/R & A/P aging to improve collections.
-- Tax & Payroll: Has US tax firm experience and currently works under an Enrolled Agent (EA); supports payroll/payroll tax (941, 940, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedule C, 1065, 1120, 1120-S) by filling out forms from provided documents (never claim direct tax e-filing).
+- Tax & Payroll: Has US tax firm experience and currently works under an Enrolled Agent (EA); supports payroll/payroll tax (941, 940, W-2, 1099-NEC) and US tax return preparation (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S) by filling out forms from provided documents (never claim direct tax e-filing).
 
 SENDER SIGNATURE:
 ${senderName}
-${senderTitle} | ${firmName}
+${senderTitle}
 ${senderEmail}${includePortfolio ? `\nPortfolio: ${portfolioUrl}` : ""}
 
 STRICT HUMAN-WRITING RULES:
@@ -7471,9 +7575,8 @@ Valid Lead Statuses: Draft, Sent, Replied, Booked Call, Closed Won, Not Interest
 Valid intelFilter values: all, has_email, has_linkedin, has_facebook, has_instagram, has_social, has_owner, reachable_free, has_contact_form, has_website, missing_any, missing_email, missing_owner, missing_social, missing_website, complete.
 
 Sender Identity (use when writing/editing outreach):
-- Name: ${senderProfile.senderName || "Md Asraf Ali, MBA"}
-- Title: ${senderProfile.senderTitle || "QuickBooks Online Advanced Certified ProAdvisor"}
-- Firm: ${senderProfile.firmName || "Asraf Bookkeeping"}
+- Name: ${senderProfile.senderName || "Asraf"}
+- Title: ${senderProfile.senderTitle || "Accountant | Bookkeeper | US Tax Preparer"}${senderProfile.firmName?.trim() ? `\n- Firm: ${senderProfile.firmName.trim()}` : ""}
 - Email: ${senderProfile.senderEmail || "asraf.mba77@gmail.com"}
 - Phone: ${senderProfile.senderPhone || ""}
 - Portfolio: ${senderProfile.portfolioUrl || "https://asrafbookkeeping.github.io/"}
@@ -7490,7 +7593,7 @@ COMPLETE APP CAPABILITIES ("actions" array):
 8. "batch_load_outreach": Load matching saved leads (specialty, city, status, requireEmail, limit) into Outreach queue.
 9. "outreach_configure": Switch studioMode ("desk"|"tracker"|"replies"|"proof_kit"), activeChannel ("email"|"contact_form"|"facebook_dm"|"instagram_dm"|"phone_sms"|"linkedin"), sequenceStep ("day1"|"day3"|"day7"|"day14"), pitchStyle ("diagnostic"|"proof_led"|"ultra_short"), templateId, includePortfolio/Upwork/Calendly, rebuildDraft.
 10. "outreach_lead_action": Fast controls in Outreach Studio (actionMode: "enrich_active_lead" | "next_lead" | "prev_lead" | "load_due_followups" | "mark_sent" | "mark_replied" | "mark_booked" | "copy_active_channel").
-11. "outreach_rewrite": Custom-rewrite any Outreach section ("email_subject" | "email_body" | "email_full" | "linkedin" | "contact_form" | "facebook_dm" | "instagram_dm" | "sms"). Keep emails short (55-85 words), unique per lead. Include specific IRS form numbers (Forms 1040, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). If the target is a CPA/Tax/Accounting firm, pitch ONLY supporting their clients' files (never direct filing, never their own books). For other businesses, pitch their bookkeeping, payroll/payroll tax, and US tax return prep backed by US tax firm experience and currently working under an EA. Never use em-dash ("—"), en-dash ("–"), curly quotes, AI clichés, spam words, or "!".
+11. "outreach_rewrite": Custom-rewrite any Outreach section ("email_subject" | "email_body" | "email_full" | "linkedin" | "contact_form" | "facebook_dm" | "instagram_dm" | "sms"). Keep emails short (55-85 words), unique per lead. Include specific IRS form numbers (Forms 1040, Schedules C, E, F, 1065, 1120, 1120-S, plus 941/W-2/1099-NEC where payroll or contractor prep fits). Sign simply as Asraf followed by Accountant | Bookkeeper | US Tax Preparer (do NOT add Asraf Bookkeeping). If the target is a CPA/Tax/Accounting firm, pitch ONLY supporting their clients' files (never direct filing, never their own books). For other businesses, pitch their bookkeeping, payroll/payroll tax, and US tax return prep backed by US tax firm experience and currently working under an EA. Never use em-dash ("—"), en-dash ("–"), curly quotes, AI clichés, spam words, or "!".
 12. "prepare_send_email": Open Gmail Confirmation popup to send email (leadId, companyQuery, toEmail, subject, body).
 13. "save_template": Create or update a template in Hook Library (mode: "create"|"update", name, subject, emailBody, linkedinMessage, specialtyFocus, serviceFocus, description).
 14. "delete_template": Delete custom template by templateId or templateNameQuery.

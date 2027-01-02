@@ -65,10 +65,10 @@ const VARIABLE_TOKENS: Array<{ token: string; label: string }> = [
 ];
 
 const DEFAULT_SAMPLE_PROFILE: SenderProfile = {
-  senderName: "Md Asraf Ali, MBA",
+  senderName: "Asraf",
   senderEmail: ASRAF_DEFAULT_LINKS.email,
-  firmName: "Asraf Bookkeeping",
-  senderTitle: "QuickBooks Online Advanced Certified ProAdvisor",
+  firmName: "",
+  senderTitle: "Accountant | Bookkeeper | US Tax Preparer",
   senderPhone: "",
   bookingLink: ASRAF_DEFAULT_LINKS.calendlyUrl,
   portfolioUrl: ASRAF_DEFAULT_LINKS.portfolioUrl,
@@ -435,7 +435,7 @@ function TemplateLibrary({
           subject.trim() || "QuickBooks reconciliation question for {companyName}",
         emailBody:
           emailBody.trim() ||
-          `Hi {ownerName},\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA). I work with {specialty} businesses in {city} on ${serviceFocus}, payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (Forms 1040, 1065, 1120, 1120-S) from your documents.\n\nOpen to a brief 15-minute diagnostic look at your {bookkeepingSystem} setup? If you already have bookkeeping covered well, no worries, just let me know and I won't follow up.\n\nBest regards,\n{senderName}\n{senderTitle} | {firmName}\n{senderEmail}`,
+          `Hi {ownerName},\n\nI have US tax firm experience and currently work under an Enrolled Agent (EA). I work with {specialty} businesses in {city} on ${serviceFocus}, payroll/payroll tax (941, W-2, 1099-NEC), and US tax return prep (Forms 1040 with Schedules C, E, F, plus 1065, 1120, 1120-S) from your documents.\n\nOpen to a brief 15-minute diagnostic look at your {bookkeepingSystem} setup? If you already have bookkeeping covered well, no worries, just let me know and I won't follow up.\n\nBest regards,\n{senderName}\n{senderTitle}\n{senderEmail}`,
         linkedinMessage:
           linkedinMessage.trim() ||
           `Hi {ownerName}, saw {companyName} in {city}. I help {specialty} owners keep QBO reconciled cleanly. Let's connect.`,
